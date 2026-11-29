@@ -257,3 +257,27 @@ test('a live-action dispute names the external source', async () => {
     'Sonarr listet 1 Folgen, TVmaze nennt 10',
   )
 })
+
+test('back from a series returns to the same list position and filters', async () => {
+  const scrollTo = vi.fn()
+  vi.stubGlobal('scrollTo', scrollTo)
+  mockFetch({
+    'GET /api/v1/series?followed=true': { body: { items: [andor, slime], next_cursor: null } },
+    'GET /api/v1/series/1': { body: detail },
+  })
+  renderWithProviders(
+    <Routes>
+      <Route path="/series" element={<SeriesPage />} />
+      <Route path="/series/:id" element={<SeriesDetailPage />} />
+    </Routes>,
+    { route: '/series?followed=true' },
+  )
+  Object.defineProperty(window, 'scrollY', { value: 840, configurable: true })
+  fireEvent.click(await screen.findByRole('link', { name: 'Slime' }))
+  expect(scrollTo).toHaveBeenLastCalledWith(0, 0) // the series page opens at the top
+  const back = await screen.findByRole('link', { name: /Zurück/ })
+  expect(back).toHaveAttribute('href', '/series?followed=true')
+  fireEvent.click(back)
+  await screen.findByRole('link', { name: 'Slime' })
+  await waitFor(() => expect(scrollTo).toHaveBeenLastCalledWith(0, 840))
+})

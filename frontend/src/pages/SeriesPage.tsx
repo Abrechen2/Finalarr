@@ -1,12 +1,13 @@
 import { Search } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { EmptyState, PageTitle } from '../components/EmptyState'
 import { FollowToggle } from '../components/FollowToggle'
 import { Poster } from '../components/Poster'
 import { SeasonProgress } from '../components/SeasonProgress'
 import { errorKey } from '../lib/api'
+import { rememberScroll, useRestoreScroll } from '../lib/scroll'
 import {
   type SeriesFilter,
   useFollowMonitored,
@@ -89,6 +90,8 @@ function FilterSelect({
 
 function SeriesRow({ series }: { series: SeriesSummary }) {
   const { t } = useTranslation()
+  const location = useLocation()
+  const listUrl = location.pathname + location.search
   const patch = useSeriesPatch()
   const seasons = series.seasons.filter((s) => s.number > 0 && s.expected !== null)
   return (
@@ -97,7 +100,12 @@ function SeriesRow({ series }: { series: SeriesSummary }) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <Link to={`/series/${series.id}`} className="font-medium hover:text-accent">
+            <Link
+              to={`/series/${series.id}`}
+              state={{ from: listUrl }}
+              onClick={() => rememberScroll(listUrl)}
+              className="font-medium hover:text-accent"
+            >
               {series.title}
             </Link>
             <p className="text-xs text-muted">
@@ -192,6 +200,8 @@ export function SeriesPage() {
   const tags = useSeriesTags()
   const [tag, setTag] = useState('')
   const items = list.data?.pages.flatMap((page) => page.items) ?? []
+  const location = useLocation()
+  useRestoreScroll(location.pathname + location.search, items.length > 0)
   const filtered = Boolean(
     filter.q || filter.followed || filter.type || filter.watch || filter.follow,
   )

@@ -37,6 +37,8 @@ data carry over to every 1.x release; a change that needs you to act comes only 
   could be missing from *behind*. Each series now uses its own.
 
 ### Changed
+- *Back to series* returns to the list as you left it: same filters, same scroll position
+  and loaded pages. A series page opens at the top.
 - *Follow all* also follows series Sonarr no longer monitors, since a new season can still
   be announced for them.
 - The Unraid template is marked stable instead of beta; the README marks Plex as not yet

@@ -1,7 +1,7 @@
 import { ArrowLeft, ExternalLink, MoreHorizontal } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import { PageTitle } from '../components/EmptyState'
 import { AnilistPicker } from '../components/AnilistPicker'
 import { SeasonCheck } from '../components/SeasonCheck'
@@ -18,6 +18,7 @@ import { FollowToggle } from '../components/FollowToggle'
 import { Poster } from '../components/Poster'
 import { StateBadge } from '../components/StateBadge'
 import { errorKey } from '../lib/api'
+import { useScrollToTop } from '../lib/scroll'
 import { useSeriesDetail, useSeriesPatch } from '../lib/series'
 import type { SeasonDetail, SeriesDetail, SeriesDetails } from '../lib/types'
 
@@ -107,6 +108,10 @@ export function SeriesDetailPage() {
   const id = Number(useParams().id)
   const detail = useSeriesDetail(id)
   const patch = useSeriesPatch()
+  // Back to the list as it was: same filters (from the link) and, there, same position.
+  const from = (useLocation().state as { from?: string } | null)?.from
+  const backTo = from?.startsWith('/series') ? from : '/series'
+  useScrollToTop(String(id))
 
   if (detail.isError) {
     return (
@@ -125,7 +130,7 @@ export function SeriesDetailPage() {
   return (
     <>
       <Link
-        to="/series"
+        to={backTo}
         className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-ink"
       >
         <ArrowLeft size={16} aria-hidden="true" />

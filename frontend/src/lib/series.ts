@@ -25,6 +25,8 @@ export function seriesQueryString(filter: SeriesFilter, cursor?: string | null):
 export function useSeriesList(filter: SeriesFilter) {
   return useInfiniteQuery({
     queryKey: ['series', 'list', filter],
+    // Keep loaded pages while a series is open, so "back" finds the list as it was.
+    gcTime: 30 * 60_000,
     queryFn: ({ pageParam }) =>
       apiFetch<Page<SeriesSummary>>(`/api/v1/series${seriesQueryString(filter, pageParam)}`),
     initialPageParam: null as string | null,
