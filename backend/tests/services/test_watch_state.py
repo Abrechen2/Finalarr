@@ -105,6 +105,7 @@ def test_caught_up_and_nobody_watching(db):
     assert (andor["unwatched_on_disk"], andor["next_unwatched"]) == (0, None)
     assert idle == {
         "complete": False,
+        "watched_through": None,
         "enabled": True,
         "users": [],
         "episodes": {},
@@ -199,6 +200,7 @@ def test_marked_complete_hides_unwatched_episodes_until_new_ones_arrive(db):
         s.commit()
         state = series_watch(s, slime)
         assert state["complete"] is True
+        assert state["watched_through"] == 100_003  # S01E03, the last episode on disk
         assert (state["unwatched_on_disk"], state["next_unwatched"]) == (0, None)
         assert list(s.scalars(watch_filter(select(m.Series.title), "behind"))) == []
         assert continue_watching(s) == []

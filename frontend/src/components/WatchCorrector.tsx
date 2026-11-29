@@ -48,6 +48,7 @@ export function WatchCorrector({ series, season }: { series: SeriesDetail; seaso
         episodes={season.episodes}
         partStarts={season.parts.slice(1).map((p) => p.from)}
         watched={watched}
+        markedThrough={watch?.watched_through}
         corrected={watch?.corrected}
         selected={selected}
         onSelect={interactive ? (n) => setSelected(n === selected ? undefined : n) : undefined}

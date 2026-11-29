@@ -26,6 +26,8 @@ export interface WatchState {
   next_unwatched: { season: number; episode: number } | null
   /** Marked as watched in full, nothing new on disk since (absent before 1.0). */
   complete?: boolean
+  /** Position (season * 100000 + episode) up to which the series is marked watched. */
+  watched_through?: number | null
 }
 
 export interface SeriesSummary {

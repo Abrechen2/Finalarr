@@ -10,7 +10,8 @@ data carry over to every 1.x release; a change that needs you to act comes only 
 ### Added
 - **Watched it all**: mark a series as watched in full, followed or not, on its page.
   It counts for every user and up to the last episode that has aired or is on disk;
-  episodes that arrive later make it open again. The Watched tab lists it as finished.
+  episodes that arrive later make it open again. The episode grid shows the marked
+  episodes with the watched check, and the Watched tab lists the series as finished.
 - **Follow new series automatically** (Rules, on by default): every series new to
   Finalarr is followed. The silent baseline keeps what is already on disk quiet, so even
   the first sync of a large library sends nothing.

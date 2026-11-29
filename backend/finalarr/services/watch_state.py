@@ -129,6 +129,8 @@ def series_watch(s: Session, series: m.Series) -> dict[str, Any]:
     return {
         # Marked as watched in full, and nothing new on disk since.
         "complete": series.watched_through is not None and unwatched == 0,
+        # Position (season * 100000 + episode) up to which the series is marked watched.
+        "watched_through": series.watched_through,
         # Without a media server the UI shows no watch panel at all.
         "enabled": s.scalar(select(exists().where(m.MediaServer.id.is_not(None)))) or False,
         "users": [

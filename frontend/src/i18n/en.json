@@ -158,7 +158,8 @@
     "future": "not aired yet",
     "finale": "season finale",
     "delayed": "postponed, was {{date}}",
-    "watchedBy": "watched by {{names}}"
+    "watchedBy": "watched by {{names}}",
+    "markedWatched": "marked as watched in full"
   },
   "action": {
     "follow": "Follow",

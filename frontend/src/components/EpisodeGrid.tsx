@@ -4,6 +4,9 @@ import { episodeCell, isSeasonFinale, pad } from '../lib/episodes'
 import { formatDate } from '../lib/format'
 import type { EpisodeDetail } from '../lib/types'
 
+// Must match services/watch_state.py: season 3 episode 12 → 300012.
+const EPISODE_ORDER = 100_000
+
 const CELL = {
   file: 'bg-accent border-accent text-on-accent',
   missing: 'border-ink text-ink',
@@ -17,6 +20,7 @@ export function EpisodeGrid({
   episodes,
   partStarts = [],
   watched = {},
+  markedThrough,
   corrected = [],
   selected,
   onSelect,
@@ -28,6 +32,8 @@ export function EpisodeGrid({
   partStarts?: number[]
   /** "season x episode" → who watched it (media servers). */
   watched?: Record<string, string[]>
+  /** "Watched it all" mark: season * 100000 + episode up to which all count as seen. */
+  markedThrough?: number | null
   /** Episodes whose watched state was corrected by hand ("season x episode"). */
   corrected?: string[]
   selected?: number
@@ -46,7 +52,15 @@ export function EpisodeGrid({
           ? t('episode.delayed', { date: formatDate(episode.delayed_from, i18n.language) })
           : ''
         const viewers = watched[`${season}x${episode.number}`] ?? []
-        const seen = viewers.length ? t('episode.watchedBy', { names: viewers.join(', ') }) : ''
+        const marked =
+          markedThrough != null &&
+          season > 0 &&
+          season * EPISODE_ORDER + episode.number <= markedThrough
+        const seen = viewers.length
+          ? t('episode.watchedBy', { names: viewers.join(', ') })
+          : marked
+            ? t('episode.markedWatched')
+            : ''
         const fixed = corrected.includes(`${season}x${episode.number}`) ? t('watch.corrected') : ''
         const status = [t(`episode.${cell}`), finale && t('episode.finale'), delayed, seen, fixed]
           .filter(Boolean)

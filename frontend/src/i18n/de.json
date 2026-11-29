@@ -158,7 +158,8 @@
     "future": "noch nicht ausgestrahlt",
     "finale": "Staffelfinale",
     "delayed": "verschoben, vorher {{date}}",
-    "watchedBy": "gesehen von {{names}}"
+    "watchedBy": "gesehen von {{names}}",
+    "markedWatched": "als komplett gesehen markiert"
   },
   "action": {
     "follow": "Folgen",

@@ -193,3 +193,29 @@ test('a series can be marked as watched in full and taken back', async () => {
   expect(screen.getByText('Als komplett gesehen markiert.')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Markierung aufheben' })).toBeInTheDocument()
 })
+
+test('episodes up to the watched-it-all mark get the check mark', () => {
+  renderWithProviders(
+    <EpisodeGrid
+      season={1}
+      now={new Date('2026-11-14T00:00:00Z')}
+      markedThrough={100_002}
+      watched={{ '1x1': ['Dennis'] }}
+      episodes={[1, 2, 3].map((n) => ({
+        id: n,
+        number: n,
+        absolute_number: null,
+        title: `Ep ${n}`,
+        air_date: '2026-10-01T15:00:00Z',
+        monitored: true,
+        has_file: true,
+        finale_type: null,
+      }))}
+    />,
+  )
+  expect(screen.getByLabelText(/S01E01: .*gesehen von Dennis/)).toBeInTheDocument()
+  expect(
+    screen.getByLabelText('S01E02: vorhanden, als komplett gesehen markiert'),
+  ).toBeInTheDocument()
+  expect(screen.getByLabelText('S01E03: vorhanden')).toBeInTheDocument()
+})
