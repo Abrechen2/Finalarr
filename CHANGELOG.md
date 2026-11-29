@@ -2,6 +2,16 @@
 
 All notable changes to Finalarr are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow SemVer.
 
+## [1.0.0] – unreleased
+
+The first stable release: the code of 0.5.0, which ran without a problem on a 730-series
+library, now with a stability promise. Settings, environment variables and data carry
+over to every 1.x release; a change that needs you to act comes only with 2.0.
+
+### Changed
+- The Unraid template is marked stable instead of beta; the README marks Plex as not yet
+  tested against a real server.
+
 ## [0.5.0] – 2026-11-25
 
 ### Added

@@ -12,8 +12,10 @@ when a series or anime you follow has new episodes on disk, when its season fina
 landed and when the season is complete. It also tells you what you are still waiting for:
 renewals, announced sequels, postponed episodes and the next air date.
 
-> **Status:** 0.5. It runs daily against a real library with Sonarr, Emby and Jellyfin
-> (Plex is implemented but not yet tested against a real server); expect changes until 1.0.
+> **Status:** 1.0, stable. It runs daily against a real library with Sonarr, Emby and
+> Jellyfin. Plex is implemented but not yet tested against a real server — reports are
+> welcome. Versions follow [SemVer](https://semver.org/): settings, environment variables
+> and data carry over to every 1.x release, and upgrades from 0.4 on migrate automatically.
 
 ## What it does
 
@@ -54,7 +56,7 @@ openssl rand -base64 32 | tr '+/' '-_'        # FINALARR_SECRET_KEY (encrypts st
 ```yaml
 services:
   finalarr:
-    image: ghcr.io/abrechen2/finalarr:latest   # or a release tag such as 0.5.0
+    image: ghcr.io/abrechen2/finalarr:latest   # or a release tag such as 1.0.0
     container_name: finalarr
     restart: unless-stopped
     ports:
