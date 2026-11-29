@@ -89,7 +89,9 @@ def _title_forms(titles: Iterable[str]) -> list[str]:
     for title in titles:
         for form in (title, title.split(":", 1)[0]):
             normalized = _normalize(form)
-            if len(normalized) >= MIN_TITLE_CHARS or normalized.isdigit():
+            # A number counts only as the whole title ("24"), not as what is left of a
+            # title whose letters normalizing dropped ("にごリリ 2" → "2").
+            if len(normalized) >= MIN_TITLE_CHARS or form.strip().isdigit():
                 forms.add(normalized)
                 if 1 < len(normalized.split()) <= COMPACT_MAX_WORDS:
                     forms.add(normalized.replace(" ", ""))  # "DAN DA DAN" → "dandadan"

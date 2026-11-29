@@ -121,3 +121,13 @@ def test_evidence_sentence(summary, evidence):
 )
 def test_promotion_and_editions_are_dropped(headline):
     assert not is_season_news(headline, ["DAN DA DAN"])
+
+
+def test_a_title_that_is_only_digits_after_normalizing_does_not_match_everything():
+    # AniList's "にごリリ 2" loses its Japanese letters and becomes "2"; it must not turn
+    # "Tune In to the Midnight Heart Staffel 2" into news for 2.5 Dimensional Seduction.
+    titles = ["2.5 Dimensional Seduction", "にごリリ 2", "NigoRiri 2"]
+    headline = "Tune In to the Midnight Heart Staffel 2 angekündigt - Crunchyroll"
+    assert not is_season_news(headline, titles)
+    assert is_season_news("2.5 Dimensional Seduction kündigt 2. Staffel an", titles)
+    assert is_season_news("24 season 10 announced", ["24"])  # a real digit title still works

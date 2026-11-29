@@ -20,6 +20,12 @@ data carry over to every 1.x release; a change that needs you to act comes only 
   are) and starts a season search if episodes already aired. Each change, or a refusal,
   comes as a "Monitored in Sonarr" message.
 
+### Fixed
+- The news box of a series could show news about another show: a Japanese AniList title
+  such as "にごリリ 2" lost its letters when normalized and was left as "2", which matched
+  any headline with that number ("Tune In to the Midnight Heart season 2" on 2.5
+  Dimensional Seduction).
+
 ### Changed
 - *Follow all* also follows series Sonarr no longer monitors, since a new season can still
   be announced for them.
