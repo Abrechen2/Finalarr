@@ -56,6 +56,18 @@ export function WatchPanel({ series }: { series: SeriesDetail }) {
             : t('watch.caughtUp')}
         </p>
       )}
+      <div className="flex flex-wrap items-center gap-2">
+        {watch.complete && <span className="text-sm text-gold">{t('watch.completeDone')}</span>}
+        <button
+          type="button"
+          disabled={patch.isPending}
+          onClick={() => patch.mutate({ id: series.id, watched_complete: !watch.complete })}
+          className="rounded-control border border-line px-3 py-1.5 text-sm hover:border-accent"
+        >
+          {watch.complete ? t('watch.completeUndo') : t('watch.complete')}
+        </button>
+        <span className="text-xs text-muted">{t('watch.completeHint')}</span>
+      </div>
       <fieldset>
         <legend className="mb-1 text-xs text-muted">{t('watch.mode')}</legend>
         <div className="flex w-fit overflow-hidden rounded-card border border-line">

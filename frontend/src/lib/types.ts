@@ -24,6 +24,8 @@ export interface WatchState {
   corrected: string[]
   unwatched_on_disk: number
   next_unwatched: { season: number; episode: number } | null
+  /** Marked as watched in full, nothing new on disk since (absent before 1.0). */
+  complete?: boolean
 }
 
 export interface SeriesSummary {

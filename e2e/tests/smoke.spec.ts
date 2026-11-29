@@ -22,7 +22,7 @@ test('onboarding to a delivered report', async ({ page, request }) => {
 
   // Step 2: follow (the first sync runs right after the instance was added)
   await expect(async () => {
-    await page.getByRole('button', { name: 'Alle überwachten folgen' }).click()
+    await page.getByRole('button', { name: 'Allen folgen' }).click()
     await expect(page.getByText(/Du folgst [1-9]\d* Serien/)).toBeVisible({ timeout: 2_000 })
   }).toPass({ timeout: 30_000 })
   await page.getByRole('button', { name: 'Weiter' }).click()

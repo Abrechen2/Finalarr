@@ -104,6 +104,7 @@ def test_caught_up_and_nobody_watching(db):
         idle = series_watch(s, by_title(s, "Idle"))
     assert (andor["unwatched_on_disk"], andor["next_unwatched"]) == (0, None)
     assert idle == {
+        "complete": False,
         "enabled": True,
         "users": [],
         "episodes": {},
@@ -187,3 +188,22 @@ def test_caught_up_needs_a_followed_series_whose_episodes_are_known(db):
         started = sorted(s.scalars(watch_filter(select(m.Series.title), "started")))
     assert caught_up == []
     assert started == ["Andor", "Slime"]
+
+
+def test_marked_complete_hides_unwatched_episodes_until_new_ones_arrive(db):
+    from finalarr.services.watch_state import mark_complete
+
+    with db.session() as s:
+        slime = by_title(s, "Slime")
+        mark_complete(s, slime, True, date(2026, 11, 20))
+        s.commit()
+        state = series_watch(s, slime)
+        assert state["complete"] is True
+        assert (state["unwatched_on_disk"], state["next_unwatched"]) == (0, None)
+        assert list(s.scalars(watch_filter(select(m.Series.title), "behind"))) == []
+        assert continue_watching(s) == []
+        slime.seasons[0].episodes[3].has_file = True
+        s.commit()
+        state = series_watch(s, slime)
+        assert state["complete"] is False  # new episode: no longer complete
+        assert state["next_unwatched"] == {"season": 1, "episode": 4}

@@ -4,11 +4,20 @@ All notable changes to Finalarr are documented here. Format: [Keep a Changelog](
 
 ## [1.0.0] – unreleased
 
-The first stable release: the code of 0.5.0, which ran without a problem on a 730-series
-library, now with a stability promise. Settings, environment variables and data carry
-over to every 1.x release; a change that needs you to act comes only with 2.0.
+The first stable release, with a stability promise: settings, environment variables and
+data carry over to every 1.x release; a change that needs you to act comes only with 2.0.
+
+### Added
+- **Watched it all**: mark a series as watched in full, followed or not, on its page.
+  It counts for every user and up to the last episode that has aired or is on disk;
+  episodes that arrive later make it open again. The Watched tab lists it as finished.
+- **Follow new series automatically** (Rules, on by default): every series new to
+  Finalarr is followed. The silent baseline keeps what is already on disk quiet, so even
+  the first sync of a large library sends nothing.
 
 ### Changed
+- *Follow all* also follows series Sonarr no longer monitors, since a new season can still
+  be announced for them.
 - The Unraid template is marked stable instead of beta; the README marks Plex as not yet
   tested against a real server.
 

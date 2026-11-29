@@ -111,6 +111,9 @@ class Series(Base):
     calendar: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
     anilist_id: Mapped[int | None] = mapped_column(Integer)
     anilist_resolution: Mapped[str] = mapped_column(String(20), default="none")
+    # "Watched it all": everything up to this position (season * 100000 + episode) counts
+    # as watched for every user; episodes after it make the series unwatched again.
+    watched_through: Mapped[int | None] = mapped_column(Integer)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )

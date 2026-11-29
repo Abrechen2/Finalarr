@@ -4,6 +4,7 @@ import { Toggle } from '../components/Toggle'
 import { apiFetch, errorKey } from '../lib/api'
 
 export interface GlobalRules {
+  follow_new_series: boolean
   renotify_on_growth: boolean
   renotify_after_file_loss: boolean
   include_specials_default: boolean
@@ -20,6 +21,7 @@ export interface GlobalRules {
 }
 
 const TOGGLES = [
+  ['follow_new_series', 'followNewSeries', true],
   ['renotify_on_growth', 'renotifyOnGrowth', true],
   ['renotify_after_file_loss', 'renotifyAfterFileLoss', true],
   ['include_specials_default', 'includeSpecialsDefault', false],

@@ -31,6 +31,7 @@ from finalarr.services.source_catalog import disabled_sources
 from finalarr.services.waiting import waiting_state
 from finalarr.services.watch_state import (
     correct_watched,
+    mark_complete,
     series_watch,
     watch_filter,
     watched_counts,
@@ -54,6 +55,8 @@ class SeriesPatch(BaseModel):
     include_specials: bool | None = None
     respect_monitoring: bool | None = None
     calendar: bool | None = None
+    # "Watched it all" for every user, followed or not; false takes it back.
+    watched_complete: bool | None = None
 
 
 class WatchedCorrection(BaseModel):
@@ -71,6 +74,8 @@ class FollowMonitored(BaseModel):
 
     instance_id: int | None = None
     tag: str | None = Field(default=None, min_length=1, max_length=100)
+    # Also series Sonarr no longer monitors: a new season can still be announced.
+    include_unmonitored: bool = False
 
 
 def counted(series: Series, season: Season) -> list[Episode]:
@@ -330,8 +335,12 @@ def patch_series(series_id: int) -> ResponseReturnValue:
     with database().session() as s:
         series = _load(s, series_id)
         newly_followed = body.followed is True and not series.followed
-        for field, value in body.model_dump(exclude_none=True).items():
+        for field, value in body.model_dump(
+            exclude_none=True, exclude={"watched_complete"}
+        ).items():
             setattr(series, field, value)
+        if body.watched_complete is not None:
+            mark_complete(s, series, body.watched_complete, datetime.now(UTC).date())
         if body.followed is not None:
             series.follow_mode = "always" if body.followed else "never"
         if (
@@ -350,9 +359,9 @@ def patch_series(series_id: int) -> ResponseReturnValue:
 def follow_monitored() -> ResponseReturnValue:
     body = parse_body(FollowMonitored)
     with database().session() as s:
-        query = update(Series).where(
-            Series.monitored.is_(True), Series.followed.is_(False), Series.follow_mode != "never"
-        )
+        query = update(Series).where(Series.followed.is_(False), Series.follow_mode != "never")
+        if not body.include_unmonitored:
+            query = query.where(Series.monitored.is_(True))
         if body.instance_id is not None:
             query = query.where(Series.instance_id == body.instance_id)
         if body.tag is not None:

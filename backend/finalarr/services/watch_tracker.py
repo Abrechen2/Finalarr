@@ -12,11 +12,11 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session
 
 from finalarr.db import models as m
-from finalarr.services.watch_state import EPISODE_ORDER
+from finalarr.services.watch_state import EPISODE_ORDER, greatest
 
 WEEKS = 12
 # Behind and nothing watched for this long: probably dropped.
@@ -85,6 +85,8 @@ def _after_furthest(s: Session, summary: Any, on_disk: bool) -> dict[int, tuple[
 def _state(series: m.Series, unwatched: int, remaining: int, last: date | None, today: date) -> str:
     if series.status == "ended" and remaining == 0:
         return "finished"
+    if series.watched_through is not None and unwatched == 0:
+        return "finished"  # marked as watched in full, nothing new since
     if unwatched == 0:
         return "caught_up"
     if last is not None and (today - last).days > ABANDONED_DAYS:
@@ -94,7 +96,7 @@ def _state(series: m.Series, unwatched: int, remaining: int, last: date | None, 
 
 def _rows(s: Session, user_id: int | None, today: date) -> list[_Row]:
     episodes = _episodes(user_id)
-    summary = (
+    watched = (
         select(
             episodes.c.series_id,
             func.count().label("watched"),
@@ -104,20 +106,34 @@ def _rows(s: Session, user_id: int | None, today: date) -> list[_Row]:
         .group_by(episodes.c.series_id)
         .subquery()
     )
+    # Started series: someone in scope watched an episode, or it is marked as watched.
+    summary = (
+        select(
+            m.Series.id.label("series_id"),
+            func.coalesce(watched.c.watched, 0).label("watched"),
+            greatest(watched.c.furthest, m.Series.watched_through).label("furthest"),
+            watched.c.last,
+        )
+        .outerjoin(watched, watched.c.series_id == m.Series.id)
+        .where(or_(watched.c.series_id.is_not(None), m.Series.watched_through.is_not(None)))
+        .subquery()
+    )
     on_disk = _after_furthest(s, summary, on_disk=True)
     remaining = _after_furthest(s, summary, on_disk=False)
     rows = []
-    for series, watched, last in s.execute(
+    for series, count, last in s.execute(
         select(m.Series, summary.c.watched, summary.c.last).join(
             summary, summary.c.series_id == m.Series.id
         )
     ):
         if not series.followed:
-            rows.append(_Row(series, watched, last, None, None, "unknown"))
+            # No episode list; only the user's own mark says more.
+            state = "finished" if series.watched_through is not None else "unknown"
+            rows.append(_Row(series, count, last, None, None, state))
             continue
         unwatched, first = on_disk.get(series.id, (0, None))
         state = _state(series, unwatched, remaining.get(series.id, (0, None))[0], last, today)
-        rows.append(_Row(series, watched, last, unwatched, first, state))
+        rows.append(_Row(series, count, last, unwatched, first, state))
     return rows
 
 

@@ -152,6 +152,12 @@ def test_follow_all_monitored(api, app, library, instance):
         assert take_all(s) == [(instance["id"], 0)]
 
 
+def test_follow_all_includes_unmonitored_series_on_request(api, library):
+    body = api.post("/api/v1/series/follow-monitored", json={"include_unmonitored": True})
+    assert body.get_json()["followed"] >= 2
+    assert titles(api.get("/api/v1/series?followed=false")) == []
+
+
 def test_following_nudges_the_anilist_job(api, app, library):
     nudged = []
     app.extensions["finalarr.nudge_anilist"] = lambda: nudged.append(1)
@@ -325,3 +331,11 @@ def test_watched_corrections_endpoint(api, app, library):
         ).status_code
         == 404
     )
+
+
+def test_mark_a_series_as_watched_in_full(api, library):
+    sid = library["slime"]
+    body = api.patch(f"/api/v1/series/{sid}", json={"watched_complete": True}).get_json()
+    assert body["watch"]["complete"] is True
+    body = api.patch(f"/api/v1/series/{sid}", json={"watched_complete": False}).get_json()
+    assert body["watch"]["complete"] is False

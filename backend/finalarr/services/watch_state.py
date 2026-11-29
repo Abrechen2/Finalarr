@@ -7,10 +7,10 @@ Episodes skipped before that point and specials (season 0) never count.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
-from sqlalchemy import Select, and_, exists, func, select
+from sqlalchemy import Select, and_, case, exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from finalarr.db import models as m
@@ -29,9 +29,15 @@ def _seen_by_anyone() -> Any:
     )
 
 
+def greatest(a: Any, b: Any) -> Any:
+    """The larger of two nullable values; NULL only when both are."""
+    return case((a.is_(None), b), (b.is_(None), a), (a > b, a), else_=b)
+
+
 def _furthest(series_id: Any) -> Any:
-    """Correlated scalar: position of the furthest regular episode anyone watched."""
-    return (
+    """Correlated scalar: position of the furthest regular episode anyone watched, or of
+    the "watched it all" mark if that is further."""
+    watched = (
         select(
             func.max(
                 m.WatchedEpisode.season_number * EPISODE_ORDER + m.WatchedEpisode.episode_number
@@ -40,6 +46,8 @@ def _furthest(series_id: Any) -> Any:
         .where(m.WatchedEpisode.series_id == series_id, m.WatchedEpisode.season_number > 0)
         .scalar_subquery()
     )
+    marked = select(m.Series.watched_through).where(m.Series.id == series_id).scalar_subquery()
+    return greatest(watched, marked)
 
 
 def _unwatched_on_disk(series_id: Any) -> Select[Any]:
@@ -115,6 +123,8 @@ def series_watch(s: Session, series: m.Series) -> dict[str, Any]:
     )
     unwatched, first = _next(s, series.id)
     return {
+        # Marked as watched in full, and nothing new on disk since.
+        "complete": series.watched_through is not None and unwatched == 0,
         # Without a media server the UI shows no watch panel at all.
         "enabled": s.scalar(select(exists().where(m.MediaServer.id.is_not(None)))) or False,
         "users": [
@@ -137,8 +147,11 @@ def series_watch(s: Session, series: m.Series) -> dict[str, Any]:
 def watch_filter[T](query: Select[T], value: str) -> Select[T]:
     """started: someone watched it; behind: started, files unwatched; caught_up: started,
     followed, nothing on disk unwatched."""
-    started = exists().where(
-        m.WatchedEpisode.series_id == m.Series.id, m.WatchedEpisode.season_number > 0
+    started = or_(
+        exists().where(
+            m.WatchedEpisode.series_id == m.Series.id, m.WatchedEpisode.season_number > 0
+        ),
+        m.Series.watched_through.is_not(None),
     )
     behind = exists(_unwatched_on_disk(m.Series.id))
     conditions = {
@@ -232,3 +245,31 @@ def correct_watched(
             s.add(m.WatchedEpisode(**key, watched_on=today))
         elif not watched and row is not None:
             s.delete(row)
+
+
+def mark_complete(s: Session, series: m.Series, complete: bool, today: date) -> None:
+    """Mark a series as watched in full, up to its last regular episode that has aired or
+    is on disk; without an episode list (not followed), up to the end of its last season.
+    ``complete=False`` takes the mark back."""
+    if not complete:
+        series.watched_through = None
+        return
+    end_of_today = datetime.combine(today + timedelta(days=1), time(), UTC)
+    position = s.scalar(
+        select(func.max(m.Season.number * EPISODE_ORDER + m.Episode.number))
+        .select_from(m.Episode)
+        .join(m.Season)
+        .where(
+            m.Season.series_id == series.id,
+            m.Season.number > 0,
+            or_(m.Episode.has_file.is_(True), m.Episode.air_date_utc < end_of_today),
+        )
+    )
+    if position is None:
+        last_season = s.scalar(
+            select(func.max(m.Season.number)).where(
+                m.Season.series_id == series.id, m.Season.number > 0
+            )
+        )
+        position = (last_season or 0) * EPISODE_ORDER + EPISODE_ORDER - 1
+    series.watched_through = position

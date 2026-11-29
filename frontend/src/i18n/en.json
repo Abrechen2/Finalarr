@@ -52,7 +52,7 @@
     "typeAll": "All types",
     "typeAnime": "Anime",
     "typeStandard": "Series",
-    "followAll": "Follow all monitored",
+    "followAll": "Follow all",
     "followAllDone": "Now following {{count}} more series",
     "loadMore": "Load more",
     "openInSonarr": "Open in Sonarr",
@@ -69,7 +69,8 @@
     "followModeAll": "Follow: all",
     "followModeAuto": "Automatic",
     "followModeAlways": "Manual",
-    "followModeNever": "Never follow"
+    "followModeNever": "Never follow",
+    "followAllHint": "Also series Sonarr no longer monitors: a new season can still be announced."
   },
   "events": {
     "title": "Events",
@@ -225,7 +226,9 @@
     "newsFeeds": "Report headlines (LiveChart, Anime News Network) about followed series",
     "newsFeedsHint": "Matched strictly by title; a hint with a link, not an announcement.",
     "seriesNewsWeb": "Web news search for every series (Google News)",
-    "seriesNewsWebHint": "Sends the series title to Google News to show recent headlines."
+    "seriesNewsWebHint": "Sends the series title to Google News to show recent headlines.",
+    "followNewSeries": "Follow new series from Sonarr automatically",
+    "followNewSeriesHint": "Episodes already there when a series is added are not reported. Unfollow the ones you do not want one by one."
   },
   "anilist": {
     "badge": "AniList",
@@ -308,7 +311,7 @@
     "s1Title": "Connect Sonarr",
     "s1Body": "You find the address and API key in Sonarr under Settings → General.",
     "s2Title": "Pick series",
-    "s2Body": "Finalarr only reports series you follow. Follow every monitored series with one click or pick them one by one.",
+    "s2Body": "Finalarr only reports series you follow. It follows new series from Sonarr automatically (switch it off under Rules); episodes already there are not reported. Unfollow what does not interest you one by one.",
     "s2Count": "You follow {{count}} series.",
     "s2Pick": "Pick one by one",
     "s3Title": "Set up a channel",
@@ -574,7 +577,11 @@
     "undo": "Take the correction back",
     "close": "Close",
     "corrected": "corrected by hand",
-    "correctHint": "Tip: click an episode to correct its watched state."
+    "correctHint": "Tip: click an episode to correct its watched state.",
+    "complete": "Watched it all",
+    "completeDone": "Marked as watched in full.",
+    "completeUndo": "Take the mark back",
+    "completeHint": "Counts for every user. If new episodes arrive later, the series is open again."
   },
   "count": {
     "title": "Where does the episode count come from?",

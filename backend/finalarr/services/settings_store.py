@@ -27,6 +27,9 @@ DEFAULTS: dict[str, Any] = {
     "calendar_days_ahead": 120,
     # Ids from services.source_catalog the user switched off.
     "sources_disabled": [],
+    # Follow every series new to Finalarr; the silent baseline keeps what is already on
+    # disk quiet, so even a first sync of a large library sends nothing.
+    "follow_new_series": True,
     # Follow series that a selected media server user watches (services.watch_sync).
     "auto_follow": True,
     "auto_follow_min_episodes": 2,

@@ -107,7 +107,7 @@ test('onboarding walks through Sonarr, following and a channel', async () => {
   expect(await screen.findByText(/webhook\/sonarr\/a{64}/)).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Weiter' }))
   expect(await screen.findByText('Du folgst 0 Serien.')).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Alle überwachten folgen' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Allen folgen' }))
   await waitFor(() =>
     expect(calls.some((c) => c.url === '/api/v1/series/follow-monitored')).toBe(true),
   )

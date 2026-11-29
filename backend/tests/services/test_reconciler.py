@@ -8,6 +8,7 @@ from finalarr.crypto import SecretBox
 from finalarr.db import models as m
 from finalarr.db.session import Database
 from finalarr.services.reconciler import Reconciler
+from finalarr.services.settings_store import save_settings
 
 from ..fakes import FakeSonarr, make_episodes, make_series
 
@@ -27,6 +28,8 @@ def env(tmp_path):
                 name="C", url="http://s:1", api_key_enc=box.encrypt("k"), webhook_token="t"
             )
         )
+        # Most tests follow series by hand; the default (follow new ones) has its own test.
+        save_settings(s, {"follow_new_series": False})
         s.commit()
     sonarr = FakeSonarr()
     clock = {"now": NOW}
@@ -65,6 +68,28 @@ def test_full_sync_stores_series_without_fetching_episodes_of_unfollowed(env):
         ]
         assert [season.number for season in rows[0].seasons] == [0, 1, 2]
     assert sonarr.calls == ["tags", "series_list"]
+
+
+def test_new_series_are_followed_when_the_setting_is_on(env):
+    db, sonarr, reconciler, _ = env
+    with db.session() as s:
+        save_settings(s, {"follow_new_series": True})
+        s.commit()
+    sonarr.add(make_series(1, "Slime"), make_episodes(1, 1, 3, {1, 2, 3}))
+    reconciler.reconcile(1)
+    with db.session() as s:
+        slime = s.scalar(select(m.Series))
+        assert (slime.followed, slime.follow_mode) == (True, "always")
+        assert len(slime.seasons[0].episodes) == 3  # episodes fetched in the same sync
+        unfollowed_later = slime.id
+    # Unfollowing sticks: only series new to Finalarr are followed.
+    with db.session() as s:
+        s.get(m.Series, unfollowed_later).followed = False
+        s.commit()
+    reconciler.reconcile(1)
+    with db.session() as s:
+        assert s.get(m.Series, unfollowed_later).followed is False
+    assert not events(db)  # silent baseline: nothing on disk is reported
 
 
 def test_followed_series_gets_episodes_and_a_silent_baseline(env):

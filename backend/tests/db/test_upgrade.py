@@ -2,9 +2,15 @@
 dropped parent table would cascade into its children."""
 
 from alembic import command
+from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import text
 
-from finalarr.db.session import Database
+from finalarr.db.session import MIGRATIONS, Database
+
+_SCRIPTS = Config()
+_SCRIPTS.set_main_option("script_location", str(MIGRATIONS))
+HEAD = ScriptDirectory.from_config(_SCRIPTS).get_current_head()
 
 OLDEST = [
     "INSERT INTO sonarr_instances (id, name, url, api_key_enc, webhook_token, enabled,"
@@ -79,7 +85,7 @@ def test_a_pending_migration_backs_the_database_up_first(tmp_path):
     _run(db, OLDEST)
     db.migrate()
     backups = list((tmp_path / "backups").glob("finalarr-before-*.db"))
-    assert [b.name.startswith("finalarr-before-0013-") for b in backups] == [True]
+    assert [b.name.startswith(f"finalarr-before-{HEAD}-") for b in backups] == [True]
     copy = Database(backups[0])
     assert _counts(copy)["deliveries"] == 1
     copy.dispose()
@@ -107,5 +113,5 @@ def test_only_the_newest_pre_migration_backups_are_kept(tmp_path):
     names = sorted(p.name for p in folder.iterdir())
     assert len([n for n in names if n.startswith("finalarr-before-")]) == 5
     assert "finalarr-20260101-000000.db" in names
-    assert any(n.startswith("finalarr-before-0013-") for n in names)
+    assert any(n.startswith(f"finalarr-before-{HEAD}-") for n in names)
     db.dispose()

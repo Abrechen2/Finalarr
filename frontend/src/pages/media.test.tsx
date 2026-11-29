@@ -176,3 +176,20 @@ test('removing a media server asks first and shows a failure', async () => {
   expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Plex'))
   confirm.mockRestore()
 })
+
+test('a series can be marked as watched in full and taken back', async () => {
+  const calls = mockFetch({
+    'PATCH /api/v1/series/5': {
+      body: { ...series, watch: { ...series.watch, complete: true } },
+    },
+  })
+  renderWithProviders(<WatchPanel series={series} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Komplett gesehen' }))
+  await waitFor(() => expect(calls).toHaveLength(1))
+  expect(JSON.parse(String(calls[0].init?.body))).toEqual({ watched_complete: true })
+  renderWithProviders(
+    <WatchPanel series={{ ...series, watch: { ...series.watch!, complete: true } }} />,
+  )
+  expect(screen.getByText('Als komplett gesehen markiert.')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Markierung aufheben' })).toBeInTheDocument()
+})

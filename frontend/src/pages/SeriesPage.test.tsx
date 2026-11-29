@@ -85,7 +85,7 @@ test('follow all monitored reports how many were added', async () => {
   })
   renderWithProviders(<SeriesPage />, { route: '/series' })
   expect(await screen.findByText('Keine Serien')).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Alle überwachten folgen' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Allen folgen' }))
   expect(await screen.findByRole('status')).toHaveTextContent('12 Serien neu gefolgt')
 })
 
@@ -202,7 +202,7 @@ test('follow all with a Sonarr tag', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Alle mit Tag folgen' }))
   expect(await screen.findByRole('status')).toHaveTextContent('3 Serien neu gefolgt')
   const post = calls.find((c) => c.init?.method === 'POST')
-  expect(JSON.parse(String(post?.init?.body))).toEqual({ tag: 'anime' })
+  expect(JSON.parse(String(post?.init?.body))).toEqual({ tag: 'anime', include_unmonitored: true })
 })
 
 test('watch and follow-mode filters and badges', async () => {

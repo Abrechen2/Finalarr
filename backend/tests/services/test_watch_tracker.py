@@ -172,3 +172,61 @@ def test_unselected_users_do_not_count(db):
         s.commit()
         stats = tracker_stats(s, None, TODAY)
     assert stats["episodes"] == 5  # Slime E01+E02, Andor E01+E02, Bleach E01
+
+
+def _mark_complete(s, title):
+    from finalarr.services.watch_state import mark_complete
+
+    series = s.scalar(select(m.Series).where(m.Series.title == title))
+    mark_complete(s, series, True, TODAY)
+    s.commit()
+    return series
+
+
+def test_a_series_marked_complete_is_finished_followed_or_not(db):
+    with db.session() as s:
+        _mark_complete(s, "Slime")  # E03 on disk was unwatched
+        _mark_complete(s, "Dune")  # not followed: no episode list at all
+        rows = {r["title"]: r for r in tracker_series(s, None, TODAY)}
+        stats = tracker_stats(s, None, TODAY)
+    assert (rows["Slime"]["state"], rows["Slime"]["unwatched"]) == ("finished", 0)
+    assert (rows["Dune"]["state"], rows["Dune"]["unwatched"]) == ("finished", None)
+    assert stats["series"]["finished"] == 3
+    assert stats["series"]["unknown"] == 0
+
+
+def test_episodes_after_the_mark_make_it_behind_again(db):
+    with db.session() as s:
+        slime = _mark_complete(s, "Slime")
+        season = slime.seasons[0]
+        season.episodes[3].has_file = True  # E04 arrives
+        s.commit()
+        row = next(r for r in tracker_series(s, None, TODAY) if r["title"] == "Slime")
+    assert (row["state"], row["unwatched"], row["next"]) == (
+        "behind",
+        1,
+        {"season": 1, "episode": 4},
+    )
+
+
+def test_a_series_nobody_watched_can_be_marked_complete(db):
+    with db.session() as s:
+        instance = s.scalar(select(m.SonarrInstance))
+        seen_elsewhere = m.Series(instance=instance, sonarr_id=9, title="Old", followed=True)
+        seen_elsewhere.seasons.append(_season(1, 3, 3))
+        s.add(seen_elsewhere)
+        s.commit()
+        _mark_complete(s, "Old")
+        row = next(r for r in tracker_series(s, None, TODAY) if r["title"] == "Old")
+    assert (row["state"], row["watched"], row["unwatched"]) == ("finished", 0, 0)
+
+
+def test_taking_the_mark_back(db):
+    from finalarr.services.watch_state import mark_complete
+
+    with db.session() as s:
+        slime = _mark_complete(s, "Slime")
+        mark_complete(s, slime, False, TODAY)
+        s.commit()
+        row = next(r for r in tracker_series(s, None, TODAY) if r["title"] == "Slime")
+    assert row["state"] == "behind"

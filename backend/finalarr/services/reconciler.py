@@ -154,6 +154,8 @@ class Reconciler:
                 sonarr_id=series.id,
                 include_specials=defaults["include_specials_default"],
                 respect_monitoring=defaults["respect_monitoring_default"],
+                followed=bool(defaults["follow_new_series"]),
+                follow_mode="always" if defaults["follow_new_series"] else "auto",
             )
             s.add(row)
         row.title = series.title

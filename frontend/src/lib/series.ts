@@ -45,13 +45,18 @@ export function useSeriesPatch() {
     mutationFn: ({
       id,
       ...body
-    }: { id: number } & Partial<Omit<SeriesSummary, 'follow_mode'>> & { follow_mode?: 'auto' }) =>
+    }: { id: number } & Partial<Omit<SeriesSummary, 'follow_mode'>> & {
+        follow_mode?: 'auto'
+        watched_complete?: boolean
+      }) =>
       apiFetch<SeriesDetail>(`/api/v1/series/${id}`, {
         method: 'PATCH',
         body: JSON.stringify(body),
       }),
     onSuccess: (detail) => {
       client.setQueryData(['series', 'detail', detail.id], detail)
+      void client.invalidateQueries({ queryKey: ['watch-series'] })
+      void client.invalidateQueries({ queryKey: ['watch-stats'] })
       return client.invalidateQueries({ queryKey: ['series', 'list'] })
     },
   })
@@ -70,7 +75,10 @@ export function useFollowMonitored() {
     mutationFn: (tag?: string) =>
       apiFetch<{ followed: number }>('/api/v1/series/follow-monitored', {
         method: 'POST',
-        body: JSON.stringify(tag ? { tag } : {}),
+        // Unmonitored series too: a new season can still be announced for them.
+        body: JSON.stringify(
+          tag ? { tag, include_unmonitored: true } : { include_unmonitored: true },
+        ),
       }),
     onSuccess: () => client.invalidateQueries({ queryKey: ['series'] }),
   })

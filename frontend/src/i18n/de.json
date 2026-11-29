@@ -52,7 +52,7 @@
     "typeAll": "Alle Typen",
     "typeAnime": "Anime",
     "typeStandard": "Serie",
-    "followAll": "Alle überwachten folgen",
+    "followAll": "Allen folgen",
     "followAllDone": "{{count}} Serien neu gefolgt",
     "loadMore": "Mehr laden",
     "openInSonarr": "In Sonarr öffnen",
@@ -69,7 +69,8 @@
     "followModeAll": "Folgen: alle",
     "followModeAuto": "Automatisch",
     "followModeAlways": "Manuell",
-    "followModeNever": "Nie folgen"
+    "followModeNever": "Nie folgen",
+    "followAllHint": "Auch Serien, die Sonarr nicht mehr überwacht: Eine neue Staffel kann trotzdem angekündigt werden."
   },
   "events": {
     "title": "Ereignisse",
@@ -225,7 +226,9 @@
     "newsFeeds": "News-Schlagzeilen (LiveChart, Anime News Network) zu gefolgten Serien melden",
     "newsFeedsHint": "Streng nach Titel abgeglichen; ein Hinweis mit Link, keine Ankündigung.",
     "seriesNewsWeb": "News-Suche im Web für jede Serie (Google News)",
-    "seriesNewsWebHint": "Schickt den Serientitel an Google News, um aktuelle Schlagzeilen zu zeigen."
+    "seriesNewsWebHint": "Schickt den Serientitel an Google News, um aktuelle Schlagzeilen zu zeigen.",
+    "followNewSeries": "Neuen Serien aus Sonarr automatisch folgen",
+    "followNewSeriesHint": "Für Folgen, die beim Hinzufügen schon da sind, kommt keine Meldung. Wem du nicht folgen willst, entfolgst du einzeln."
   },
   "anilist": {
     "badge": "AniList",
@@ -308,7 +311,7 @@
     "s1Title": "Sonarr verbinden",
     "s1Body": "Adresse und API-Schlüssel findest du in Sonarr unter Einstellungen → Allgemein.",
     "s2Title": "Serien wählen",
-    "s2Body": "Finalarr meldet nur Serien, denen du folgst. Folge allen überwachten Serien mit einem Klick oder wähle einzeln.",
+    "s2Body": "Finalarr meldet nur Serien, denen du folgst. Neuen Serien aus Sonarr folgt es automatisch (abschaltbar unter Regeln); für Folgen, die schon da sind, kommt keine Meldung. Entfolge einzeln, was dich nicht interessiert.",
     "s2Count": "Du folgst {{count}} Serien.",
     "s2Pick": "Einzeln auswählen",
     "s3Title": "Kanal einrichten",
@@ -574,7 +577,11 @@
     "undo": "Korrektur zurücknehmen",
     "close": "Schließen",
     "corrected": "manuell korrigiert",
-    "correctHint": "Tipp: Auf eine Folge klicken, um den Gesehen-Stand zu korrigieren."
+    "correctHint": "Tipp: Auf eine Folge klicken, um den Gesehen-Stand zu korrigieren.",
+    "complete": "Komplett gesehen",
+    "completeDone": "Als komplett gesehen markiert.",
+    "completeUndo": "Markierung aufheben",
+    "completeHint": "Gilt für alle Nutzer. Kommen später neue Folgen, gilt die Serie wieder als offen."
   },
   "count": {
     "title": "Woher kommt die Folgenzahl?",
