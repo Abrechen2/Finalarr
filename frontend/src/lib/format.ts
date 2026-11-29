@@ -34,3 +34,10 @@ export function airTime(iso: string, language: string): string {
     minute: '2-digit',
   })
 }
+
+/** A start date; AniList often knows only the year (stored as 1 January). */
+export function startText(firstAir: string, language: string): string {
+  const day = new Date(firstAir)
+  if (day.getUTCMonth() === 0 && day.getUTCDate() === 1) return String(day.getUTCFullYear())
+  return day.toLocaleDateString(language === 'en' ? 'en-GB' : 'de-DE', { dateStyle: 'medium' })
+}

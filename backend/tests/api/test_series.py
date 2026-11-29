@@ -383,3 +383,13 @@ def test_watched_marks_are_written_back_when_switched_on(api, app, library):
     detail = api.patch(f"/api/v1/series/{sid}", json={"watched_complete": True}).get_json()
     assert detail["write_back"] == []
     assert calls[-1][:3] == ("through", "u1", 1007)
+
+
+def test_list_items_say_what_comes_next_and_how_far_it_was_watched(api, app, library):
+    items = {i["title"]: i for i in api.get("/api/v1/series").get_json()["items"]}
+    assert items["Slime"]["waiting"]["key"]  # followed: a waiting state
+    assert items["Andor"]["waiting"] == {"key": "not_followed"}
+    assert items["Slime"]["watch_state"] is None  # no media server, nothing watched
+    api.patch(f"/api/v1/series/{library['slime']}", json={"watched_complete": True})
+    items = {i["title"]: i for i in api.get("/api/v1/series").get_json()["items"]}
+    assert items["Slime"]["watch_state"] == "finished"

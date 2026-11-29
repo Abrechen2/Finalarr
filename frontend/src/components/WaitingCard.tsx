@@ -1,5 +1,6 @@
 import { Hourglass } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { startText } from '../lib/format'
 import type { WaitingState } from '../lib/types'
 
 // Colours carry their DESIGN.md meaning: gold = finished, sky = files missing,
@@ -11,13 +12,6 @@ const TONE: Partial<Record<WaitingState['key'], string>> = {
   disputed: 'text-bad',
   complete_no_sequel: 'text-gold',
   ended: 'text-gold',
-}
-
-function startText(firstAir: string, language: string): string {
-  const day = new Date(firstAir)
-  // AniList often knows only the year (stored as 1 January).
-  if (day.getUTCMonth() === 0 && day.getUTCDate() === 1) return String(day.getUTCFullYear())
-  return day.toLocaleDateString(language === 'en' ? 'en-GB' : 'de-DE', { dateStyle: 'medium' })
 }
 
 /** One sentence: what the user is waiting for on this series. */

@@ -52,6 +52,10 @@ export interface SeriesSummary {
   anilist_resolution: 'auto' | 'manual' | 'unresolved' | 'none'
   tags: string[]
   seasons: SeasonSummary[]
+  /** List only: what comes next, and the watch state of a started series. */
+  waiting?: WaitingState
+  watch_state?: 'behind' | 'abandoned' | 'caught_up' | 'finished' | 'unknown' | null
+  unwatched?: number | null
 }
 
 export interface EpisodeDetail {

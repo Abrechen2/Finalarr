@@ -6,6 +6,7 @@ import { EmptyState, PageTitle } from '../components/EmptyState'
 import { FollowToggle } from '../components/FollowToggle'
 import { Poster } from '../components/Poster'
 import { SeasonProgress } from '../components/SeasonProgress'
+import { SeriesChips } from '../components/SeriesChips'
 import { errorKey } from '../lib/api'
 import { rememberScroll, useRestoreScroll } from '../lib/scroll'
 import {
@@ -93,64 +94,52 @@ function SeriesRow({ series }: { series: SeriesSummary }) {
   const location = useLocation()
   const listUrl = location.pathname + location.search
   const patch = useSeriesPatch()
-  const seasons = series.seasons.filter((s) => s.number > 0 && s.expected !== null)
+  // The season that matters now: the newest regular one with a known length.
+  const current = series.seasons
+    .filter((s) => s.number > 0 && s.expected !== null)
+    .sort((a, b) => b.number - a.number)[0]
+  const meta = [
+    series.year,
+    series.series_type === 'anime' ? t('series.typeAnime') : t('series.typeStandard'),
+  ].filter(Boolean)
   return (
-    <li className="flex gap-4 rounded-card border border-line bg-surface p-3">
+    <li className="flex min-w-0 gap-3 rounded-card border border-line bg-surface p-3">
       <Poster url={series.poster_url} />
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0">
-            <Link
-              to={`/series/${series.id}`}
-              state={{ from: listUrl }}
-              onClick={() => rememberScroll(listUrl)}
-              className="font-medium hover:text-accent"
-            >
-              {series.title}
-            </Link>
-            <p className="text-xs text-muted">
-              {[
-                series.year,
-                series.series_type === 'anime' ? t('series.typeAnime') : t('series.typeStandard'),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-              {series.followed && series.anilist_resolution === 'unresolved' && (
-                <span
-                  title={t('anilist.missingHint')}
-                  className="ml-2 rounded-card border border-warn px-1.5 text-warn"
-                >
-                  {t('anilist.missing')}
-                </span>
-              )}
-              {(series.anilist_resolution === 'auto' || series.anilist_resolution === 'manual') && (
-                <span className="ml-2 rounded-card border border-line px-1.5">
-                  {t('anilist.badge')}
-                </span>
-              )}
-              {series.followed && series.follow_mode === 'auto' && (
-                <span className="ml-2 rounded-card border border-line px-1.5">
-                  {t('watch.badgeAuto')}
-                </span>
-              )}
-              {Boolean(series.watched) && (
-                <span className="ml-2 rounded-card border border-line px-1.5">
-                  {t('watch.badgeWatched', { count: series.watched })}
-                </span>
-              )}
-            </p>
-          </div>
+        <div className="flex items-start gap-2">
+          <Link
+            to={`/series/${series.id}`}
+            state={{ from: listUrl }}
+            onClick={() => rememberScroll(listUrl)}
+            title={series.title}
+            className="min-w-0 flex-1 truncate font-medium hover:text-accent"
+          >
+            {series.title}
+          </Link>
           <FollowToggle
             followed={series.followed}
             busy={patch.isPending}
             onChange={(followed) => patch.mutate({ id: series.id, followed })}
+            compact
           />
         </div>
-        {series.followed && seasons.length > 0 && (
-          <div className="mt-3 flex flex-col gap-1.5">
-            {seasons.slice(-2).map((season) => (
-              <SeasonProgress key={season.id} season={season} />
-            ))}
+        <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
+          <span>{meta.join(' · ')}</span>
+          {series.followed && series.anilist_resolution === 'unresolved' && (
+            <span title={t('anilist.missingHint')} className="text-warn">
+              {t('anilist.missing')}
+            </span>
+          )}
+          {(series.anilist_resolution === 'auto' || series.anilist_resolution === 'manual') && (
+            <span>{t('anilist.badge')}</span>
+          )}
+          {series.followed && series.follow_mode === 'auto' && <span>{t('watch.badgeAuto')}</span>}
+        </p>
+        <SeriesChips series={series} />
+        {series.followed && current && (
+          <div className="mt-2">
+            {/* The chips above already say the state; no second badge here. */}
+            <SeasonProgress season={current} badge={false} />
           </div>
         )}
       </div>
@@ -298,7 +287,7 @@ export function SeriesPage() {
         ) : (
           <EmptyState title={t('series.emptyTitle')}>{t('series.emptyBody')}</EmptyState>
         ))}
-      <ul className="grid gap-2 min-[1400px]:grid-cols-2">
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-2 min-[1400px]:grid-cols-2">
         {items.map((series) => (
           <SeriesRow key={series.id} series={series} />
         ))}

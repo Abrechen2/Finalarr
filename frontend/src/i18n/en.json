@@ -684,5 +684,32 @@
     "notFoundTitle": "Page not found",
     "notFound": "Finalarr has no page at this address.",
     "home": "Go to the overview"
+  },
+  "card": {
+    "next": {
+      "airing": "Airing · {{have}}/{{expected}}",
+      "count_unknown": "Airing · {{have}} in",
+      "scheduled": "Starts {{date}}",
+      "missing_one": "{{count}} episode missing",
+      "missing_other": "{{count}} episodes missing",
+      "disputed": "Count disputed",
+      "renewed_open": "Season {{season}} announced",
+      "renewed_open_sequel": "Sequel announced",
+      "announced": "Season {{season}} from {{date}}",
+      "announced_sequel": "Sequel from {{date}}",
+      "complete_no_sequel": "Season {{season}} complete",
+      "ended": "Ended",
+      "nothing_known": "Nothing announced"
+    },
+    "watch": {
+      "finished": "Watched it all",
+      "behind_one": "{{count}} unwatched",
+      "behind_other": "{{count}} unwatched",
+      "abandoned": "Dropped · {{count}}",
+      "caught_up": "Caught up",
+      "unknown": "{{count}} watched"
+    },
+    "nextLabel": "Next",
+    "watchLabel": "Watched"
   }
 }

@@ -38,6 +38,7 @@ from finalarr.services.watch_state import (
     watch_filter,
     watched_counts,
 )
+from finalarr.services.watch_tracker import tracker_series
 from finalarr.sources.feeds import fetch_feed
 from finalarr.sources.media import client_for
 
@@ -254,8 +255,20 @@ def list_series() -> ResponseReturnValue:
         rows = list(s.scalars(query.limit(limit + 1)))
         page = rows[:limit]
         watched = watched_counts(s, [r.id for r in page])
+        now = datetime.now(UTC)
+        # Watch state of every started series (a handful of grouped queries).
+        states = {row["series_id"]: row for row in tracker_series(s, None, now.date())}
         return {
-            "items": [series_summary(r) | {"watched": watched.get(r.id, 0)} for r in page],
+            "items": [
+                series_summary(r)
+                | {
+                    "watched": watched.get(r.id, 0),
+                    "waiting": waiting_state(s, r, now),
+                    "watch_state": states[r.id]["state"] if r.id in states else None,
+                    "unwatched": states[r.id]["unwatched"] if r.id in states else None,
+                }
+                for r in page
+            ],
             "next_cursor": _encode_cursor(page[-1]) if len(rows) > limit else None,
         }
 

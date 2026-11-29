@@ -37,6 +37,11 @@ data carry over to every 1.x release; a change that needs you to act comes only 
   could be missing from *behind*. Each series now uses its own.
 
 ### Changed
+- **Series cards, reworked**: the title stays on one line (shortened, full name on hover),
+  and two chips say what comes next — airing 7/12, season 4 from a date, announced,
+  complete, ended — and how far it was watched: watched it all (gold), unwatched count,
+  caught up. One slim bar for the current season; on phones the follow button is just
+  the bell.
 - *Back to series* returns to the list as you left it: same filters, same scroll position
   and loaded pages. A series page opens at the top.
 - *Follow all* also follows series Sonarr no longer monitors, since a new season can still

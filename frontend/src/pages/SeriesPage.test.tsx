@@ -206,7 +206,12 @@ test('follow all with a Sonarr tag', async () => {
 })
 
 test('watch and follow-mode filters and badges', async () => {
-  const watched = { ...slime, follow_mode: 'auto' as const, watched: 5 }
+  const watched = {
+    ...slime,
+    follow_mode: 'auto' as const,
+    watched: 5,
+    watch_state: 'unknown' as const,
+  }
   const calls = mockFetch({
     'GET /api/v1/series': { body: { items: [andor, watched], next_cursor: null } },
     'GET /api/v1/series?watch=behind': { body: { items: [watched], next_cursor: null } },
@@ -280,4 +285,30 @@ test('back from a series returns to the same list position and filters', async (
   fireEvent.click(back)
   await screen.findByRole('link', { name: 'Slime' })
   await waitFor(() => expect(scrollTo).toHaveBeenLastCalledWith(0, 840))
+})
+
+test('a card shows what comes next and how far it was watched, on one title line', async () => {
+  const long = {
+    ...slime,
+    title: 'The Aristocrat’s Otherworldly Adventure: Serving Gods Who Go Too Far',
+    waiting: { key: 'announced' as const, season: 4, first_air: '2027-04-03T00:00:00Z' },
+    watch_state: 'finished' as const,
+    unwatched: 0,
+  }
+  const behind = {
+    ...andor,
+    followed: true,
+    waiting: { key: 'airing' as const, season: 2, have: 7, expected: 12 },
+    watch_state: 'behind' as const,
+    unwatched: 3,
+  }
+  mockFetch({ 'GET /api/v1/series': { body: { items: [behind, long], next_cursor: null } } })
+  renderWithProviders(<SeriesPage />, { route: '/series' })
+  const title = await screen.findByRole('link', { name: long.title })
+  expect(title).toHaveClass('truncate')
+  expect(title).toHaveAttribute('title', long.title)
+  expect(screen.getByText('Staffel 4 ab 03.04.2027')).toBeInTheDocument()
+  expect(screen.getByText('Komplett gesehen')).toBeInTheDocument()
+  expect(screen.getByText('Läuft · 7/12')).toBeInTheDocument()
+  expect(screen.getByText('3 ungesehen')).toBeInTheDocument()
 })

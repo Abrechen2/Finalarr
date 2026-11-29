@@ -684,5 +684,32 @@
     "notFoundTitle": "Seite nicht gefunden",
     "notFound": "Diese Adresse gibt es in Finalarr nicht.",
     "home": "Zur Übersicht"
+  },
+  "card": {
+    "next": {
+      "airing": "Läuft · {{have}}/{{expected}}",
+      "count_unknown": "Läuft · {{have}} da",
+      "scheduled": "Startet {{date}}",
+      "missing_one": "{{count}} Folge fehlt",
+      "missing_other": "{{count}} Folgen fehlen",
+      "disputed": "Folgenzahl strittig",
+      "renewed_open": "Staffel {{season}} angekündigt",
+      "renewed_open_sequel": "Fortsetzung angekündigt",
+      "announced": "Staffel {{season}} ab {{date}}",
+      "announced_sequel": "Fortsetzung ab {{date}}",
+      "complete_no_sequel": "Staffel {{season}} komplett",
+      "ended": "Abgeschlossen",
+      "nothing_known": "Nichts angekündigt"
+    },
+    "watch": {
+      "finished": "Komplett gesehen",
+      "behind_one": "{{count}} ungesehen",
+      "behind_other": "{{count}} ungesehen",
+      "abandoned": "Liegen gelassen · {{count}}",
+      "caught_up": "Aufgeholt",
+      "unknown": "{{count}} gesehen"
+    },
+    "nextLabel": "Als Nächstes",
+    "watchLabel": "Gesehen"
   }
 }

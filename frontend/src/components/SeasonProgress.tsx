@@ -3,7 +3,14 @@ import type { SeasonSummary } from '../lib/types'
 import { StateBadge } from './StateBadge'
 
 /** Bar + mono "7/12" label + state badge. */
-export function SeasonProgress({ season }: { season: SeasonSummary }) {
+export function SeasonProgress({
+  season,
+  badge = true,
+}: {
+  season: SeasonSummary
+  /** Show the state badge after the bar. */
+  badge?: boolean
+}) {
   const { t } = useTranslation()
   const expected = season.expected ?? 0
   const percent = expected ? Math.min(100, Math.round((season.have / expected) * 100)) : 0
@@ -27,7 +34,7 @@ export function SeasonProgress({ season }: { season: SeasonSummary }) {
         />
       </div>
       <span className="w-12 shrink-0 text-right text-xs font-bold">{label}</span>
-      <StateBadge state={season.state} disputed={season.disputed} />
+      {badge && <StateBadge state={season.state} disputed={season.disputed} />}
     </div>
   )
 }
