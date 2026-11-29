@@ -29,6 +29,7 @@ export interface MediaServerView {
 }
 
 interface RuleSettings {
+  media_write_back: boolean
   auto_follow: boolean
   auto_follow_min_episodes: number
   auto_follow_days: number
@@ -289,6 +290,13 @@ function RuleForm() {
       <label className="flex items-center gap-2 text-sm">
         {number('auto_follow_days', 365)} {t('media.ruleDays')}
       </label>
+      <Toggle
+        label={t('media.writeBack')}
+        hint={t('media.writeBackHint')}
+        checked={s.media_write_back}
+        disabled={save.isPending}
+        onChange={(media_write_back) => save.mutate({ media_write_back })}
+      />
       {save.isError && <p className="text-sm text-bad">{errorText(t, save.error)}</p>}
     </fieldset>
   )

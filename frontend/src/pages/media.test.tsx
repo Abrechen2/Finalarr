@@ -101,13 +101,21 @@ test('media server settings: users, unmatched series, add with connection test',
   const calls = mockFetch({
     'GET /api/v1/media-servers': { body: [server] },
     'GET /api/v1/settings': {
-      body: { auto_follow: true, auto_follow_min_episodes: 2, auto_follow_days: 30 },
+      body: {
+        auto_follow: true,
+        auto_follow_min_episodes: 2,
+        auto_follow_days: 30,
+        media_write_back: false,
+      },
     },
     'PATCH /api/v1/media-servers/1/users/8': { body: { id: 8, name: 'Kids', selected: true } },
     'POST /api/v1/media-servers/test': { body: { version: 'Home Emby 4.9' } },
   })
   renderWithProviders(<MediaServersSettings />)
   expect(await screen.findByText('42 Folgen gesehen')).toBeInTheDocument()
+  expect(
+    await screen.findByRole('checkbox', { name: /an Emby und Jellyfin zurückschreiben/ }),
+  ).not.toBeChecked()
   expect(
     screen.getByText('1 gesehene Serie ist keiner Sonarr-Serie zugeordnet'),
   ).toBeInTheDocument()
@@ -135,7 +143,12 @@ test('a rejected token is explained', async () => {
   mockFetch({
     'GET /api/v1/media-servers': { body: [] },
     'GET /api/v1/settings': {
-      body: { auto_follow: true, auto_follow_min_episodes: 2, auto_follow_days: 30 },
+      body: {
+        auto_follow: true,
+        auto_follow_min_episodes: 2,
+        auto_follow_days: 30,
+        media_write_back: false,
+      },
     },
     'POST /api/v1/media-servers/test': {
       status: 502,
@@ -160,7 +173,12 @@ test('removing a media server asks first and shows a failure', async () => {
   const calls = mockFetch({
     'GET /api/v1/media-servers': { body: [server] },
     'GET /api/v1/settings': {
-      body: { auto_follow: true, auto_follow_min_episodes: 2, auto_follow_days: 30 },
+      body: {
+        auto_follow: true,
+        auto_follow_min_episodes: 2,
+        auto_follow_days: 30,
+        media_write_back: false,
+      },
     },
     'DELETE /api/v1/media-servers/1': {
       status: 500,
@@ -218,4 +236,21 @@ test('episodes up to the watched-it-all mark get the check mark', () => {
     screen.getByLabelText('S01E02: vorhanden, als komplett gesehen markiert'),
   ).toBeInTheDocument()
   expect(screen.getByLabelText('S01E03: vorhanden')).toBeInTheDocument()
+})
+
+test('a failed write-back is shown after marking a series', async () => {
+  mockFetch({
+    'PATCH /api/v1/series/5': {
+      body: {
+        ...series,
+        watch: { ...series.watch, complete: true },
+        write_back: ['JF: Jellyfin cannot be reached'],
+      },
+    },
+  })
+  renderWithProviders(<WatchPanel series={series} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Komplett gesehen' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Nicht zurückgeschrieben: JF: Jellyfin cannot be reached',
+  )
 })

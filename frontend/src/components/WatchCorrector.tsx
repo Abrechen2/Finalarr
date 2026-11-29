@@ -53,6 +53,11 @@ export function WatchCorrector({ series, season }: { series: SeriesDetail; seaso
         selected={selected}
         onSelect={interactive ? (n) => setSelected(n === selected ? undefined : n) : undefined}
       />
+      {Boolean(correct.data?.write_back?.length) && (
+        <p role="alert" className="mt-2 text-sm text-bad">
+          {t('media.writeBackProblem', { problems: correct.data?.write_back?.join('; ') })}
+        </p>
+      )}
       {interactive && selected === undefined && (
         <p className="mt-2 text-xs text-muted">{t('watch.correctHint')}</p>
       )}

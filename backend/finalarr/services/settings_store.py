@@ -33,6 +33,8 @@ DEFAULTS: dict[str, Any] = {
     # Write to Sonarr: monitor a new season of a followed series Sonarr does not monitor
     # (and search it if episodes already aired). Off by default: Finalarr otherwise only reads.
     "sonarr_monitor_new_seasons": False,
+    # Send watched corrections and "watched it all" to Emby/Jellyfin (services.media_write).
+    "media_write_back": False,
     # Follow series that a selected media server user watches (services.watch_sync).
     "auto_follow": True,
     "auto_follow_min_episodes": 2,

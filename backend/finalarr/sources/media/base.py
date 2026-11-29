@@ -65,6 +65,32 @@ def get_json(
         raise MediaError(f"Unexpected response from {name}") from None
 
 
+def send(
+    http: requests.Session,
+    name: str,
+    method: str,
+    url: str,
+    headers: dict[str, str],
+    params: dict[str, Any] | None = None,
+) -> None:
+    """POST/DELETE without a body we need back; errors name the server, never the token."""
+    try:
+        response = http.request(
+            method,
+            url,
+            params=params,
+            headers=headers,
+            timeout=TIMEOUT_SECONDS,
+            allow_redirects=False,
+        )
+    except requests.RequestException:
+        raise MediaError(f"{name} cannot be reached") from None
+    if response.status_code in (401, 403):
+        raise MediaError(f"{name} rejected the token")
+    if response.status_code not in (200, 204):
+        raise MediaError(f"{name} answered HTTP {response.status_code}")
+
+
 def tvdb_id(value: Any) -> int | None:
     text = str(value or "").strip()
     return int(text) if text.isdigit() else None

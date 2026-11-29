@@ -28,6 +28,8 @@ export interface WatchState {
   complete?: boolean
   /** Position (season * 100000 + episode) up to which the series is marked watched. */
   watched_through?: number | null
+  /** Problems writing marks back to the media servers (only after a change). */
+  write_back?: string[]
 }
 
 export interface SeriesSummary {
@@ -118,6 +120,8 @@ export interface SeriesDetail extends Omit<SeriesSummary, 'seasons'> {
   details?: SeriesDetails
   waiting?: WaitingState
   watch?: WatchState
+  /** Problems writing "watched it all" back to the media servers (only after it). */
+  write_back?: string[]
 }
 
 export interface NextEpisode {

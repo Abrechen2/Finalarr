@@ -339,3 +339,47 @@ def test_mark_a_series_as_watched_in_full(api, library):
     assert body["watch"]["complete"] is True
     body = api.patch(f"/api/v1/series/{sid}", json={"watched_complete": False}).get_json()
     assert body["watch"]["complete"] is False
+
+
+def test_watched_marks_are_written_back_when_switched_on(api, app, library):
+    calls = []
+
+    class Client:
+        def set_played(self, user_id, tvdb, marks):
+            calls.append(("set", user_id, tvdb, marks))
+            return []
+
+        def set_played_through(self, user_id, tvdb, position):
+            calls.append(("through", user_id, tvdb, position))
+            return True
+
+    app.extensions["finalarr.media_client"] = lambda kind, url, token: Client()
+    with app.extensions["finalarr.db"].session() as s:
+        slime = s.get(m.Series, library["slime"])
+        slime.tvdb_id = 1007
+        server = m.MediaServer(
+            kind="jellyfin",
+            name="JF",
+            url="http://j",
+            token_enc=app.extensions["finalarr.secrets"].encrypt("t"),
+        )
+        server.users = [m.MediaUser(remote_id="u1", name="Dennis", selected=True)]
+        s.add(server)
+        s.commit()
+        user_id = server.users[0].id
+    sid = library["slime"]
+    body = api.post(
+        f"/api/v1/series/{sid}/watched",
+        json={"user_id": user_id, "episodes": [[1, 1]], "watched": True},
+    )
+    assert body.get_json()["write_back"] == [] and calls == []  # off by default
+    api.patch("/api/v1/settings", json={"media_write_back": True})
+    body = api.post(
+        f"/api/v1/series/{sid}/watched",
+        json={"user_id": user_id, "episodes": [[1, 1]], "watched": True},
+    )
+    assert body.status_code == 200
+    assert calls == [("set", "u1", 1007, [(1, 1, True)])]
+    detail = api.patch(f"/api/v1/series/{sid}", json={"watched_complete": True}).get_json()
+    assert detail["write_back"] == []
+    assert calls[-1][:3] == ("through", "u1", 1007)

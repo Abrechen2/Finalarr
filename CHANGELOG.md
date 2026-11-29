@@ -15,6 +15,11 @@ data carry over to every 1.x release; a change that needs you to act comes only 
 - **Follow new series automatically** (Rules, on by default): every series new to
   Finalarr is followed. The silent baseline keeps what is already on disk quiet, so even
   the first sync of a large library sends nothing.
+- **Write watched marks back to Emby and Jellyfin** (Media servers, off by default): a
+  per-episode correction goes to that person's server, *Watched it all* marks every
+  episode the server has up to the mark for each selected user. Taking a mark back
+  writes nothing; Plex is not written to. Problems are shown where you clicked. Tested
+  against Jellyfin 12.4 (`e2e/jellyfin/run.sh`).
 - **Monitor new seasons in Sonarr** (Rules, off by default — the first time Finalarr
   writes to Sonarr): when Sonarr lists a new season of a followed series that it does not
   monitor, Finalarr monitors the series and that season (older seasons stay as they

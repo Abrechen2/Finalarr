@@ -68,6 +68,11 @@ export function WatchPanel({ series }: { series: SeriesDetail }) {
         </button>
         <span className="text-xs text-muted">{t('watch.completeHint')}</span>
       </div>
+      {Boolean(patch.data?.write_back?.length) && (
+        <p role="alert" className="text-sm text-bad">
+          {t('media.writeBackProblem', { problems: patch.data?.write_back?.join('; ') })}
+        </p>
+      )}
       <fieldset>
         <legend className="mb-1 text-xs text-muted">{t('watch.mode')}</legend>
         <div className="flex w-fit overflow-hidden rounded-card border border-line">

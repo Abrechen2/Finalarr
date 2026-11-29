@@ -13,11 +13,14 @@ from finalarr.sources.media.base import (
     MediaUserInfo,
     WatchedItem,
     get_json,
+    send,
     tvdb_id,
 )
 from finalarr.version import get_version
 
 SERIES_BATCH = 50
+# Same order as services.watch_state: season 3 episode 12 → 300012.
+EPISODE_ORDER = 100_000
 
 
 def _played_on(user_data: dict[str, Any]) -> date | None:
@@ -105,6 +108,91 @@ class EmbyClient:
             if isinstance(e.get("ParentIndexNumber"), int) and isinstance(e.get("IndexNumber"), int)
         ]
 
+    def set_played(
+        self, user_id: str, series_tvdb: int, marks: list[tuple[int, int, bool]]
+    ) -> list[tuple[int, int]]:
+        """Mark episodes (season, episode, played) for one user; returns the ones this
+        server does not have."""
+        path, extra = self._items_route(user_id)
+        series_id = self._find_series(path, extra, series_tvdb)
+        if series_id is None:
+            return [(season, episode) for season, episode, _ in marks]
+        ids = {
+            (e["ParentIndexNumber"], e["IndexNumber"]): str(e["Id"])
+            for e in self._episodes(path, extra, series_id)
+            if isinstance(e.get("ParentIndexNumber"), int) and isinstance(e.get("IndexNumber"), int)
+        }
+        missing = []
+        for season, episode, played in marks:
+            item = ids.get((season, episode))
+            if item is None:
+                missing.append((season, episode))
+                continue
+            route, params = self._played_route(user_id, item)
+            send(
+                self._http,
+                self.name,
+                "POST" if played else "DELETE",
+                self._url + route,
+                self._headers,
+                params,
+            )
+        return missing
+
+    def set_played_through(self, user_id: str, series_tvdb: int, position: int) -> bool:
+        """Mark every regular episode the server has up to ``position`` (season * 100000 +
+        episode) as played for one user; False when the server lacks the series."""
+        path, extra = self._items_route(user_id)
+        series_id = self._find_series(path, extra, series_tvdb)
+        if series_id is None:
+            return False
+        for e in self._episodes(path, extra, series_id):
+            season, number = e.get("ParentIndexNumber"), e.get("IndexNumber")
+            if not isinstance(season, int) or not isinstance(number, int) or season < 1:
+                continue
+            if season * EPISODE_ORDER + number > position or (e.get("UserData") or {}).get(
+                "Played"
+            ):
+                continue
+            route, params = self._played_route(user_id, str(e["Id"]))
+            send(self._http, self.name, "POST", self._url + route, self._headers, params)
+        return True
+
+    def _episodes(self, path: str, extra: dict[str, str], series_id: str) -> list[dict[str, Any]]:
+        return self._pages(path, {**extra, "ParentId": series_id, "IncludeItemTypes": "Episode"})
+
+    def _played_route(self, user_id: str, item_id: str) -> tuple[str, dict[str, str]]:
+        return f"/Users/{user_id}/PlayedItems/{item_id}", {}
+
+    def _find_series(self, path: str, extra: dict[str, str], tvdb: int) -> str | None:
+        for row in self._pages(
+            path, {**extra, "IncludeItemTypes": "Series", "Fields": "ProviderIds"}
+        ):
+            providers = {k.lower(): v for k, v in (row.get("ProviderIds") or {}).items()}
+            if tvdb_id(providers.get("tvdb")) == tvdb:
+                return str(row["Id"])
+        return None
+
+    def _pages(self, path: str, params: dict[str, Any]) -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        while True:
+            page = self._get(
+                path,
+                {
+                    **params,
+                    "Recursive": "true",
+                    "EnableImages": "false",
+                    "StartIndex": len(rows),
+                    "Limit": self._page,
+                },
+            )
+            items = page.get("Items") if isinstance(page, dict) else None
+            if not isinstance(items, list):
+                raise MediaError(f"Unexpected response from {self.name}")
+            rows += items
+            if not items or len(rows) >= int(page.get("TotalRecordCount") or 0):
+                return rows
+
     def _series_tvdb(
         self, path: str, extra: dict[str, str], series_ids: list[str]
     ) -> dict[str, int | None]:
@@ -134,3 +222,6 @@ class JellyfinClient(EmbyClient):
     def _items_route(self, user_id: str) -> tuple[str, dict[str, str]]:
         # /Users/{id}/Items is deprecated since Jellyfin 10.9.
         return "/Items", {"userId": user_id}
+
+    def _played_route(self, user_id: str, item_id: str) -> tuple[str, dict[str, str]]:
+        return f"/UserPlayedItems/{item_id}", {"userId": user_id}

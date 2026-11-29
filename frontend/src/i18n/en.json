@@ -551,7 +551,10 @@
     "ruleEpisodes": "from this many watched episodes",
     "ruleDays": "within this many days",
     "unreachable": "Media server unreachable or key rejected: {{message}}",
-    "removeConfirm": "Remove media server \"{{name}}\"? What its users watched is deleted with it."
+    "removeConfirm": "Remove media server \"{{name}}\"? What its users watched is deleted with it.",
+    "writeBack": "Write watched marks back to Emby and Jellyfin",
+    "writeBackHint": "Corrections per episode go to that person's server, \"Watched it all\" to every selected user. Taking a mark back changes nothing on the server. Plex is not written to.",
+    "writeBackProblem": "Not written back: {{problems}}"
   },
   "watch": {
     "title": "Watched",

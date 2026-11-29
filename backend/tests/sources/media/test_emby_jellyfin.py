@@ -106,3 +106,91 @@ def test_client_for_picks_the_kind():
     assert isinstance(client_for("jellyfin", URL, "k"), JellyfinClient)
     with pytest.raises(ValueError):
         client_for("kodi", URL, "k")
+
+
+SERIES_PAGE = {
+    "Items": [
+        {"Id": "s1", "Name": "Slime", "ProviderIds": {"Tvdb": "1007"}},
+        {"Id": "s2", "Name": "Other", "ProviderIds": {"Tvdb": "9"}},
+    ],
+    "TotalRecordCount": 2,
+}
+EPISODES = {
+    "Items": [episode(1), episode(2), episode(1, season=2)],
+    "TotalRecordCount": 3,
+}
+
+
+@responses.activate
+def test_emby_writes_played_state_back_and_names_what_it_cannot_find():
+    responses.get(f"{URL}/Users/u1/Items", json=SERIES_PAGE)
+    responses.get(f"{URL}/Users/u1/Items", json=EPISODES)
+    responses.post(f"{URL}/Users/u1/PlayedItems/e11", json={})
+    responses.delete(f"{URL}/Users/u1/PlayedItems/e12", json={})
+    missing = EmbyClient(URL, "key").set_played(
+        "u1", 1007, [(1, 1, True), (1, 2, False), (1, 9, True)]
+    )
+    assert missing == [(1, 9)]
+    assert "IncludeItemTypes=Series" in responses.calls[0].request.url
+    assert "ParentId=s1" in responses.calls[1].request.url
+    assert [(c.request.method, c.request.url.split("?")[0]) for c in responses.calls[2:]] == [
+        ("POST", f"{URL}/Users/u1/PlayedItems/e11"),
+        ("DELETE", f"{URL}/Users/u1/PlayedItems/e12"),
+    ]
+    assert responses.calls[2].request.headers["X-Emby-Token"] == "key"
+
+
+@responses.activate
+def test_jellyfin_writes_through_user_played_items():
+    responses.get(f"{URL}/Items", json=SERIES_PAGE)
+    responses.get(f"{URL}/Items", json=EPISODES)
+    responses.post(f"{URL}/UserPlayedItems/e21", json={})
+    assert JellyfinClient(URL, "key").set_played("u1", 1007, [(2, 1, True)]) == []
+    assert responses.calls[2].request.url == f"{URL}/UserPlayedItems/e21?userId=u1"
+
+
+@responses.activate
+def test_a_series_the_server_does_not_have_writes_nothing():
+    responses.get(f"{URL}/Users/u1/Items", json=SERIES_PAGE)
+    assert EmbyClient(URL, "key").set_played("u1", 5, [(1, 1, True)]) == [(1, 1)]
+    assert len(responses.calls) == 1
+
+
+@responses.activate
+def test_a_refused_write_is_an_error_without_the_token():
+    responses.get(f"{URL}/Users/u1/Items", json=SERIES_PAGE)
+    responses.get(f"{URL}/Users/u1/Items", json=EPISODES)
+    responses.post(f"{URL}/Users/u1/PlayedItems/e11", status=500)
+    with pytest.raises(MediaError, match="Emby answered HTTP 500") as error:
+        EmbyClient(URL, "key").set_played("u1", 1007, [(1, 1, True)])
+    assert "key" not in str(error.value)
+
+
+def unplayed(n, season=1):
+    return {**episode(n, season=season), "UserData": {}}
+
+
+@responses.activate
+def test_mark_everything_up_to_an_episode_as_played():
+    responses.get(f"{URL}/Users/u1/Items", json=SERIES_PAGE)
+    page = [unplayed(1), unplayed(2), unplayed(3), unplayed(1, season=0)]
+    responses.get(f"{URL}/Users/u1/Items", json={"Items": page, "TotalRecordCount": 4})
+    responses.post(f"{URL}/Users/u1/PlayedItems/e11", json={})
+    responses.post(f"{URL}/Users/u1/PlayedItems/e12", json={})
+    assert EmbyClient(URL, "key").set_played_through("u1", 1007, 100_002) is True
+    assert [c.request.url.split("/")[-1] for c in responses.calls[2:]] == ["e11", "e12"]
+
+
+@responses.activate
+def test_already_played_episodes_are_not_written_again():
+    played = {**episode(1), "UserData": {"Played": True}}
+    responses.get(f"{URL}/Users/u1/Items", json=SERIES_PAGE)
+    responses.get(
+        f"{URL}/Users/u1/Items", json={"Items": [played, unplayed(2)], "TotalRecordCount": 2}
+    )
+    responses.post(f"{URL}/Users/u1/PlayedItems/e12", json={})
+    assert EmbyClient(URL, "key").set_played_through("u1", 1007, 100_002) is True
+    assert len(responses.calls) == 3
+    responses.reset()
+    responses.get(f"{URL}/Users/u1/Items", json=SERIES_PAGE)
+    assert EmbyClient(URL, "key").set_played_through("u1", 5, 100_002) is False  # not there

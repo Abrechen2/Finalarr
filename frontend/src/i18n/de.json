@@ -551,7 +551,10 @@
     "ruleEpisodes": "ab so vielen gesehenen Folgen",
     "ruleDays": "innerhalb von so vielen Tagen",
     "unreachable": "Mediaserver nicht erreichbar oder Schlüssel abgelehnt: {{message}}",
-    "removeConfirm": "Medienserver „{{name}}“ entfernen? Was seine Nutzer geschaut haben, wird dabei gelöscht."
+    "removeConfirm": "Medienserver „{{name}}“ entfernen? Was seine Nutzer geschaut haben, wird dabei gelöscht.",
+    "writeBack": "Gesehen-Markierungen an Emby und Jellyfin zurückschreiben",
+    "writeBackHint": "Korrekturen pro Folge gehen an den Server der jeweiligen Person, „Komplett gesehen“ an alle ausgewählten Nutzer. Das Aufheben einer Markierung ändert auf dem Server nichts. Plex wird nicht beschrieben.",
+    "writeBackProblem": "Nicht zurückgeschrieben: {{problems}}"
   },
   "watch": {
     "title": "Gesehen",

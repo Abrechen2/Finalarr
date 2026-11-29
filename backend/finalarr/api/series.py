@@ -14,15 +14,17 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Select, and_, or_, select, update
 from sqlalchemy.orm import Session, object_session, selectinload
 
-from finalarr.api.common import ApiProblem, database, not_found, parse_body
+from finalarr.api.common import ApiProblem, database, not_found, parse_body, secrets
 from finalarr.db.models import (
     FOLLOW_MODES,
     AnilistMapping,
     Episode,
+    MediaServer,
     Season,
     Series,
     SonarrInstance,
 )
+from finalarr.services.media_write import write_complete, write_corrections
 from finalarr.services.reconcile_queue import enqueue
 from finalarr.services.series_extras import series_extras
 from finalarr.services.series_news import series_news
@@ -37,6 +39,7 @@ from finalarr.services.watch_state import (
     watched_counts,
 )
 from finalarr.sources.feeds import fetch_feed
+from finalarr.sources.media import client_for
 
 bp = Blueprint("series", __name__, url_prefix="/api/v1/series")
 DEFAULT_LIMIT = 50
@@ -296,6 +299,11 @@ def get_series_news(series_id: int) -> ResponseReturnValue:
         )
 
 
+def _media_client(server: MediaServer) -> Any:
+    factory = current_app.extensions.get("finalarr.media_client", client_for)
+    return factory(server.kind, server.url, secrets().decrypt(server.token_enc))
+
+
 @bp.post("/<int:series_id>/watched")
 def correct_series_watched(series_id: int) -> ResponseReturnValue:
     body = parse_body(WatchedCorrection)
@@ -308,7 +316,10 @@ def correct_series_watched(series_id: int) -> ResponseReturnValue:
         except LookupError:
             raise not_found("Media server user") from None
         s.commit()
-        return series_watch(s, series)
+        problems = write_corrections(
+            s, series, body.user_id, body.episodes, body.watched, _media_client
+        )
+        return series_watch(s, series) | {"write_back": problems}
 
 
 @bp.get("/<int:series_id>/extras")
@@ -351,6 +362,8 @@ def patch_series(series_id: int) -> ResponseReturnValue:
             enqueue(s, series.instance_id, series.sonarr_id)
         s.commit()
         result = series_detail(series)
+        if body.watched_complete:
+            result["write_back"] = write_complete(s, series, _media_client)
     _nudge(anilist=newly_followed)
     return result
 

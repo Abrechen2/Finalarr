@@ -159,6 +159,58 @@ with db.session() as s:
         rows["Severance"]["next"] == {"season": 2, "episode": 2},
     )
     check("tracker: Frieren next is S01E06", rows["Frieren"]["next"] == {"season": 1, "episode": 6})
+# Write-back: "watched it all" and a correction go to Jellyfin.
+from finalarr.services.media_write import write_complete, write_corrections  # noqa: E402
+from finalarr.services.settings_store import save_settings  # noqa: E402
+from finalarr.services.watch_state import mark_complete  # noqa: E402
+from finalarr.sources.media import client_for  # noqa: E402
+
+
+def factory(server):
+    return client_for(server.kind, server.url, box.decrypt(server.token_enc))
+
+
+def played(user, series):
+    rows = requests.get(
+        f"{U}/Items",
+        headers=h,
+        params={
+            "userId": user,
+            "Recursive": "true",
+            "IncludeItemTypes": "Episode",
+            "IsPlayed": "true",
+        },
+    ).json()["Items"]
+    return sorted(
+        (e["ParentIndexNumber"], e["IndexNumber"])
+        for e in rows
+        if e["SeriesName"].startswith(series)
+    )
+
+
+with db.session() as s:
+    save_settings(s, {"media_write_back": True})
+    severance = s.scalar(select(m.Series).where(m.Series.title == "Severance"))
+    mark_complete(s, severance, True, date.today())
+    s.commit()
+    check("write-back: no problems", write_complete(s, severance, factory) == [])
+    dennis_id = s.scalar(select(m.MediaUser.id).where(m.MediaUser.name == "dennis"))
+    corrected = write_corrections(s, severance, dennis_id, [(1, 1)], False, factory)
+    check("write-back: correction without problems", corrected == [])
+    lacking = write_corrections(s, severance, dennis_id, [(5, 1)], True, factory)
+    check(
+        "write-back: an episode Jellyfin lacks is named",
+        lacking == ["Jellyfin: S05E01 not in its library"],
+    )
+everything = [(1, n) for n in range(1, 10)] + [(2, n) for n in range(1, 5)]
+check(
+    "anna now has all 13 Severance episodes played", played(ids["anna"], "Severance") == everything
+)
+check(
+    "dennis: S01E01 unplayed again, the rest played",
+    played(ids["me"], "Severance") == everything[1:],
+)
+
 # Outage: pause Jellyfin (its config lives in tmpfs, a restart would wipe it).
 subprocess.run(["docker", "pause", "finalarr-jf"], capture_output=True)
 sync.run()
