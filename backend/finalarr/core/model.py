@@ -16,6 +16,7 @@ EventType = Literal[
     "sequel_announced",
     "news_mention",
     "episode_delayed",
+    "sonarr_monitored",
 ]
 
 # Sonarr `finaleType` values that mark the end of a season; `midseason` does not.

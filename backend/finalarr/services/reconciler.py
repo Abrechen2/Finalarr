@@ -116,11 +116,15 @@ class Reconciler:
             for gone in self._gone(instance_id, set(known), {r.id for r in remote}):
                 s.delete(known[gone])
             followed = []
+            new_seasons: list[tuple[int, int]] = []
             for series in remote:
-                row = self._upsert_series(s, instance_id, known.get(series.id), series, labels)
+                row = self._upsert_series(
+                    s, instance_id, known.get(series.id), series, labels, new_seasons
+                )
                 if row.followed:
                     followed.append(series.id)
             s.commit()
+        self._monitor_new_seasons(instance_id, client, new_seasons)
         for sonarr_id in followed:
             self._episodes(instance_id, sonarr_id, client.episodes(sonarr_id))
 
@@ -133,9 +137,11 @@ class Reconciler:
                     m.Series.instance_id == instance_id, m.Series.sonarr_id == sonarr_series_id
                 )
             )
-            row = self._upsert_series(s, instance_id, row, series, labels)
+            new_seasons: list[tuple[int, int]] = []
+            row = self._upsert_series(s, instance_id, row, series, labels, new_seasons)
             followed = row.followed
             s.commit()
+        self._monitor_new_seasons(instance_id, client, new_seasons)
         if followed:
             self._episodes(instance_id, sonarr_series_id, client.episodes(sonarr_series_id))
 
@@ -146,9 +152,14 @@ class Reconciler:
         row: m.Series | None,
         series: SonarrSeries,
         labels: dict[int, str],
+        new_seasons: list[tuple[int, int]],
     ) -> m.Series:
+        """Store Sonarr's series record. A regular season Sonarr lists for the first time
+        on a followed series, unmonitored there, goes to ``new_seasons`` when the user
+        lets Finalarr monitor such seasons."""
+        defaults = load_settings(s)
+        known = row is not None
         if row is None:
-            defaults = load_settings(s)
             row = m.Series(
                 instance_id=instance_id,
                 sonarr_id=series.id,
@@ -179,8 +190,67 @@ class Reconciler:
             if season is None:
                 season = m.Season(number=remote.season_number)
                 row.seasons.append(season)
+                if (
+                    known
+                    and row.followed
+                    and remote.season_number > 0
+                    and not remote.monitored
+                    and defaults["sonarr_monitor_new_seasons"]
+                ):
+                    new_seasons.append((series.id, remote.season_number))
             season.monitored = remote.monitored
         return row
+
+    def _monitor_new_seasons(
+        self, instance_id: int, client: Any, new_seasons: list[tuple[int, int]]
+    ) -> None:
+        """Monitor each new season in Sonarr, search it if episodes already aired, and
+        report it either way; a refusal is reported once, not retried."""
+        for sonarr_id, number in new_seasons:
+            searched, error = False, None
+            try:
+                client.monitor_season(sonarr_id, number)
+                now = self._clock()
+                if any(
+                    e.season_number == number and e.air_date_utc and e.air_date_utc <= now
+                    for e in client.episodes(sonarr_id)
+                ):
+                    client.search_season(sonarr_id, number)
+                    searched = True
+            except SonarrError as failure:
+                error = str(failure)
+                log.warning(
+                    "Could not monitor season %s of %s in Sonarr: %s", number, sonarr_id, error
+                )
+            with self._db.session() as s:
+                series = s.scalar(
+                    select(m.Series).where(
+                        m.Series.instance_id == instance_id, m.Series.sonarr_id == sonarr_id
+                    )
+                )
+                season = (
+                    next((x for x in series.seasons if x.number == number), None)
+                    if series
+                    else None
+                )
+                if series is None or season is None:
+                    continue
+                if not error:
+                    season.monitored = True
+                    series.monitored = True
+                payload = {
+                    "season": number,
+                    "searched": searched,
+                    "error": error,
+                    "title": series.title,
+                    "series_type": series.series_type,
+                    "sonarr_url": f"{series.instance.url}/series/{series.title_slug}",
+                }
+                key = fingerprint("sonarr_monitored", instance_id, sonarr_id, number, "")
+                event = _insert_event(s, series, season, "sonarr_monitored", key, payload)
+                if event is not None and self._on_events:
+                    self._on_events(s, [event])
+                s.commit()
 
     def _episodes(self, instance_id: int, sonarr_id: int, episodes: list[SonarrEpisode]) -> None:
         now = self._clock()

@@ -110,6 +110,11 @@ which episodes were watched and on which day.
 
 ## Notifications
 
+Finalarr only reads from Sonarr, with one opt-in exception: *Settings → Rules → Monitor
+new seasons of followed series in Sonarr*. With it on, a new season Sonarr lists for a
+followed series but does not monitor is set to monitored (series and that season only)
+and searched if episodes already aired; every change is reported as an event.
+
 Add a channel under *Settings → Channels* (Telegram, Discord, Pushover, webhook or
 any Apprise URL) and send a test message. Channel URLs are stored encrypted and never
 shown again.

@@ -14,6 +14,11 @@ data carry over to every 1.x release; a change that needs you to act comes only 
 - **Follow new series automatically** (Rules, on by default): every series new to
   Finalarr is followed. The silent baseline keeps what is already on disk quiet, so even
   the first sync of a large library sends nothing.
+- **Monitor new seasons in Sonarr** (Rules, off by default — the first time Finalarr
+  writes to Sonarr): when Sonarr lists a new season of a followed series that it does not
+  monitor, Finalarr monitors the series and that season (older seasons stay as they
+  are) and starts a season search if episodes already aired. Each change, or a refusal,
+  comes as a "Monitored in Sonarr" message.
 
 ### Changed
 - *Follow all* also follows series Sonarr no longer monitors, since a new season can still

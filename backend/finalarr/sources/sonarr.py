@@ -134,11 +134,44 @@ class SonarrClient:
     def episodes(self, series_id: int) -> list[SonarrEpisode]:
         return self._get("/api/v3/episode", list[SonarrEpisode], {"seriesId": series_id})
 
+    def monitor_season(self, series_id: int, season_number: int) -> None:
+        """Monitor the series and this one season; the rest of Sonarr's series record
+        (quality profile, path, other seasons) goes back unchanged."""
+        path = f"/api/v3/series/{series_id}"
+        body = self._request("GET", path).json()
+        if not isinstance(body, dict) or not isinstance(body.get("seasons"), list):
+            raise SonarrResponseError(f"Unexpected response from Sonarr for {path}")
+        body["monitored"] = True
+        for season in body["seasons"]:
+            if season.get("seasonNumber") == season_number:
+                season["monitored"] = True
+        self._request("PUT", path, body, ok=(200, 202))
+
+    def search_season(self, series_id: int, season_number: int) -> None:
+        command = {"name": "SeasonSearch", "seriesId": series_id, "seasonNumber": season_number}
+        self._request("POST", "/api/v3/command", command, ok=(200, 201))
+
     def _get(self, path: str, shape: type[_T], params: dict[str, Any] | None = None) -> _T:
+        response = self._request("GET", path, params=params)
         try:
-            response = self._http.get(
+            return TypeAdapter(shape).validate_json(response.content)
+        except ValidationError:
+            raise SonarrResponseError(f"Unexpected response from Sonarr for {path}") from None
+
+    def _request(
+        self,
+        method: str,
+        path: str,
+        body: Any = None,
+        params: dict[str, Any] | None = None,
+        ok: tuple[int, ...] = (200,),
+    ) -> requests.Response:
+        try:
+            response = self._http.request(
+                method,
                 self._base + path,
                 params=params,
+                json=body,
                 headers={"X-Api-Key": self._key, "Accept": "application/json"},
                 timeout=TIMEOUT_SECONDS,
                 allow_redirects=False,
@@ -151,9 +184,6 @@ class SonarrClient:
             raise SonarrAuthError("Sonarr rejected the API key")
         if response.is_redirect:
             raise SonarrResponseError("Sonarr answered with a redirect; check the URL")
-        if response.status_code != 200:
+        if response.status_code not in ok:
             raise SonarrResponseError(f"Sonarr answered HTTP {response.status_code} for {path}")
-        try:
-            return TypeAdapter(shape).validate_json(response.content)
-        except ValidationError:
-            raise SonarrResponseError(f"Unexpected response from Sonarr for {path}") from None
+        return response

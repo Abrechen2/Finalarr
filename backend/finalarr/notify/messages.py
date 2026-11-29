@@ -26,6 +26,9 @@ _TEXT = {
         "sequel_detail": " (Start {date})",
         "news_mention": "📰 <b>{title}</b> in den News: {headline}",
         "episode_delayed": "⏸️ <b>{title}</b> S{s:02d}E{n:02d} verschoben: {old} → {new}",
+        "sonarr_monitored": "📥 <b>{title}</b> Staffel {s}: in Sonarr überwacht",
+        "sonarr_searched": "📥 <b>{title}</b> Staffel {s}: in Sonarr überwacht, Suche gestartet",
+        "sonarr_failed": "⚠️ <b>{title}</b> Staffel {s}: konnte in Sonarr nicht überwacht werden",
         "open": "offen",
         "typed_news": "{icon} <b>{title}</b> – {kind}: {headline}",
         "kinds": "Absetzung|Verschiebung|Verlängerung|Ankündigung|Termin|Trailer",
@@ -48,6 +51,9 @@ _TEXT = {
         "sequel_detail": " (starts {date})",
         "news_mention": "📰 <b>{title}</b> in the news: {headline}",
         "episode_delayed": "⏸️ <b>{title}</b> S{s:02d}E{n:02d} postponed: {old} → {new}",
+        "sonarr_monitored": "📥 <b>{title}</b> season {s}: now monitored in Sonarr",
+        "sonarr_searched": "📥 <b>{title}</b> season {s}: now monitored in Sonarr, search started",
+        "sonarr_failed": "⚠️ <b>{title}</b> season {s}: could not be monitored in Sonarr",
         "open": "open",
         "typed_news": "{icon} <b>{title}</b> – {kind}: {headline}",
         "kinds": "cancelled|delayed|renewed|announced|date|trailer",
@@ -107,6 +113,14 @@ def render(
         and payload.get("part_title")
     ):
         key = "part_as_season"
+    if event_type == "sonarr_monitored":
+        key = (
+            "sonarr_failed"
+            if payload.get("error")
+            else "sonarr_searched"
+            if payload.get("searched")
+            else "sonarr_monitored"
+        )
     text = texts[key].format(**values)
     if event_type in ("season_announced", "sequel_announced") and payload.get("first_air"):
         day = _when(str(payload["first_air"]), texts["date"])

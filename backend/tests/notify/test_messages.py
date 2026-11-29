@@ -124,3 +124,14 @@ def test_typed_news_names_the_kind_and_quotes_the_evidence():
     assert english.startswith("🛑 <b>Re:ZERO</b> – cancelled: ")
     plain = render("news_mention", payload | {"news_kind": "other", "evidence": None}, "de", None)
     assert plain.startswith("📰 <b>Re:ZERO</b> in den News: ")
+
+
+def test_sonarr_monitored_says_what_finalarr_changed_in_sonarr():
+    payload = {"season": 2, "title": "Slime", "searched": False, "error": None}
+    assert render("sonarr_monitored", payload, "de", None).startswith(
+        "📥 <b>Slime</b> Staffel 2: in Sonarr überwacht"
+    )
+    searched = render("sonarr_monitored", payload | {"searched": True}, "en", None)
+    assert searched.startswith("📥 <b>Slime</b> season 2: now monitored in Sonarr, search started")
+    failed = render("sonarr_monitored", payload | {"error": "HTTP 400"}, "de", None)
+    assert failed.startswith("⚠️ <b>Slime</b> Staffel 2: konnte in Sonarr nicht überwacht werden")

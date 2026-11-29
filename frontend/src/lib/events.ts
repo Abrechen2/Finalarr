@@ -14,6 +14,7 @@ export const EVENT_TYPES = [
   'sequel_announced',
   'news_mention',
   'episode_delayed',
+  'sonarr_monitored',
 ] as const
 export type EventType = (typeof EVENT_TYPES)[number]
 
@@ -36,6 +37,8 @@ export interface EventPayload {
   new?: string | null
   news_kind?: NewsKind
   evidence?: string | null
+  searched?: boolean
+  error?: string | null
 }
 
 export type NewsKind =
@@ -128,6 +131,13 @@ export function formatEvent(
         new: day(payload.new),
       })
     }
+    case 'sonarr_monitored':
+      if (payload.error)
+        return t('event.sonarrFailed', { ...base, s: payload.season, error: payload.error })
+      return t(payload.searched ? 'event.sonarrSearched' : 'event.sonarrMonitored', {
+        ...base,
+        s: payload.season,
+      })
     case 'part_complete':
       if (payload.parts_mode === 'parts' && payload.part_title) {
         return t('event.partCompleteAsSeason', { part: payload.part_title })

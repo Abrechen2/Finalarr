@@ -30,6 +30,9 @@ DEFAULTS: dict[str, Any] = {
     # Follow every series new to Finalarr; the silent baseline keeps what is already on
     # disk quiet, so even a first sync of a large library sends nothing.
     "follow_new_series": True,
+    # Write to Sonarr: monitor a new season of a followed series Sonarr does not monitor
+    # (and search it if episodes already aired). Off by default: Finalarr otherwise only reads.
+    "sonarr_monitor_new_seasons": False,
     # Follow series that a selected media server user watches (services.watch_sync).
     "auto_follow": True,
     "auto_follow_min_episodes": 2,

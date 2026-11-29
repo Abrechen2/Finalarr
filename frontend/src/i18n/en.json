@@ -173,7 +173,8 @@
       "part_complete": "Part complete",
       "sequel_announced": "Sequel",
       "news_mention": "News",
-      "episode_delayed": "Postponed"
+      "episode_delayed": "Postponed",
+      "sonarr_monitored": "Monitored in Sonarr"
     },
     "announced": "{{title}}: season {{s}} announced",
     "announcedDetail": "starts {{date}}, {{expected}} episodes",
@@ -188,7 +189,10 @@
     "newsMention": "{{title}} in the news: {{headline}}",
     "sources": "Sources",
     "delayed": "{{title}} S{{s}}E{{e}} postponed: {{old}} → {{new}}",
-    "open": "open"
+    "open": "open",
+    "sonarrMonitored": "{{title}} season {{s}}: now monitored in Sonarr",
+    "sonarrSearched": "{{title}} season {{s}}: now monitored in Sonarr, search started",
+    "sonarrFailed": "{{title}} season {{s}}: could not be monitored in Sonarr ({{error}})"
   },
   "delivery": {
     "pending": "pending",
@@ -228,7 +232,9 @@
     "seriesNewsWeb": "Web news search for every series (Google News)",
     "seriesNewsWebHint": "Sends the series title to Google News to show recent headlines.",
     "followNewSeries": "Follow new series from Sonarr automatically",
-    "followNewSeriesHint": "Episodes already there when a series is added are not reported. Unfollow the ones you do not want one by one."
+    "followNewSeriesHint": "Episodes already there when a series is added are not reported. Unfollow the ones you do not want one by one.",
+    "sonarrMonitorNewSeasons": "Monitor new seasons of followed series in Sonarr",
+    "sonarrMonitorNewSeasonsHint": "Finalarr then writes to Sonarr: when Sonarr lists a new season of a followed series that it does not monitor, Finalarr monitors the series and that season – older seasons stay as they are – and searches right away if episodes already aired. You get a message about it."
   },
   "anilist": {
     "badge": "AniList",

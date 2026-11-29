@@ -464,3 +464,75 @@ def test_a_key_that_cannot_be_decrypted_is_recorded(env):
     reconciler.reconcile(1)
     with db.session() as s:
         assert "FINALARR_SECRET_KEY" in s.get(m.SonarrInstance, 1).last_error
+
+
+def _unmonitored_with_new_season(env, aired: bool):
+    db, sonarr, reconciler, _ = env
+    with db.session() as s:
+        save_settings(s, {"sonarr_monitor_new_seasons": True})
+        s.commit()
+    old = make_series(1, "Slime", seasons=(1,))
+    sonarr.add(old.model_copy(update={"monitored": False}), make_episodes(1, 1, 2, {1, 2}))
+    reconciler.reconcile(1)
+    follow(db, 1)
+    reconciler.reconcile(1)
+    sonarr.calls.clear()
+    new = make_series(1, "Slime", seasons=(1, 2))
+    seasons = tuple(x.model_copy(update={"monitored": x.season_number == 1}) for x in new.seasons)
+    when = NOW - timedelta(days=30) if aired else NOW + timedelta(days=60)
+    season_two = [
+        e.model_copy(update={"air_date_utc": when}) for e in make_episodes(1, 2, 3, set())
+    ]
+    sonarr.add(
+        new.model_copy(update={"monitored": False, "seasons": seasons}),
+        make_episodes(1, 1, 2, {1, 2}) + season_two,
+    )
+    reconciler.reconcile(1)
+    return db, sonarr
+
+
+def test_a_new_season_of_a_followed_series_is_monitored_in_sonarr(env):
+    db, sonarr = _unmonitored_with_new_season(env, aired=False)
+    assert "monitor:1:2" in sonarr.calls
+    assert not any(c.startswith("search:") for c in sonarr.calls)  # nothing aired yet
+    assert [e for e in events(db) if e[0] == "sonarr_monitored"] == [
+        (
+            "sonarr_monitored",
+            {
+                "season": 2,
+                "searched": False,
+                "error": None,
+                "title": "Slime",
+                "series_type": "standard",
+                "sonarr_url": "http://s:1/series/slime",
+            },
+        )
+    ]
+    env[2].reconcile(1)
+    assert [e for e, _ in events(db)].count("sonarr_monitored") == 1  # once
+
+
+def test_aired_episodes_of_the_new_season_are_searched(env):
+    _, sonarr = _unmonitored_with_new_season(env, aired=True)
+    assert sonarr.calls.index("monitor:1:2") < sonarr.calls.index("search:1:2")
+
+
+def test_a_refused_monitor_is_reported_not_retried_forever(env):
+    env[1].refuse_writes = True
+    db, _ = _unmonitored_with_new_season(env, aired=False)
+    [(_, payload)] = [e for e in events(db) if e[0] == "sonarr_monitored"]
+    assert "HTTP 400" in payload["error"]
+    with db.session() as s:
+        assert s.get(m.SonarrInstance, 1).last_error is None  # the sync itself went fine
+
+
+def test_nothing_is_written_to_sonarr_unless_switched_on(env):
+    db, sonarr, reconciler, _ = env
+    sonarr.add(make_series(1, "Slime", seasons=(1,)).model_copy(update={"monitored": False}))
+    reconciler.reconcile(1)
+    follow(db, 1)
+    new = make_series(1, "Slime", seasons=(1, 2))
+    seasons = tuple(x.model_copy(update={"monitored": False}) for x in new.seasons)
+    sonarr.add(new.model_copy(update={"monitored": False, "seasons": seasons}))
+    reconciler.reconcile(1)
+    assert not any(c.startswith(("monitor:", "search:")) for c in sonarr.calls)

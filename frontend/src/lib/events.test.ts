@@ -97,3 +97,17 @@ test('postponed episode names old and new date', async () => {
     'Slime S04E07 verschoben: 20.11.2026 → offen',
   )
 })
+
+test('sonarr_monitored tells what Finalarr changed in Sonarr', async () => {
+  await i18n.changeLanguage('de')
+  const base = { title: 'Slime', season: 2 }
+  expect(formatEvent(t, 'sonarr_monitored', base, 'de')).toBe(
+    'Slime Staffel 2: in Sonarr überwacht',
+  )
+  expect(formatEvent(t, 'sonarr_monitored', { ...base, searched: true }, 'de')).toBe(
+    'Slime Staffel 2: in Sonarr überwacht, Suche gestartet',
+  )
+  expect(formatEvent(t, 'sonarr_monitored', { ...base, error: 'HTTP 400' }, 'de')).toBe(
+    'Slime Staffel 2: konnte in Sonarr nicht überwacht werden (HTTP 400)',
+  )
+})

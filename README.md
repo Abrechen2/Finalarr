@@ -33,6 +33,8 @@ renewals, announced sequels, postponed episodes and the next air date.
   Finalarr follows the series you actually watch — and shows who watched which episode and
   what is still unwatched. The *Watched* tab adds stats and a list of what you are behind
   on.
+- **Keeps Sonarr on track** if you want: a new season of a followed series that Sonarr no
+  longer monitors is monitored (and searched once it has aired) — off by default.
 - **Calendar** in the app and as a subscribable iCal feed — finales only, premieres and
   finales, or every episode.
 - **Channels:** Telegram, Discord, Pushover, a webhook or any

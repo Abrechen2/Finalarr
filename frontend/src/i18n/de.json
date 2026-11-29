@@ -173,7 +173,8 @@
       "part_complete": "Teil komplett",
       "sequel_announced": "Fortsetzung",
       "news_mention": "News",
-      "episode_delayed": "Verschoben"
+      "episode_delayed": "Verschoben",
+      "sonarr_monitored": "In Sonarr überwacht"
     },
     "announced": "{{title}}: Staffel {{s}} angekündigt",
     "announcedDetail": "Start {{date}}, {{expected}} Folgen",
@@ -188,7 +189,10 @@
     "newsMention": "{{title}} in den News: {{headline}}",
     "sources": "Quellen",
     "delayed": "{{title}} S{{s}}E{{e}} verschoben: {{old}} → {{new}}",
-    "open": "offen"
+    "open": "offen",
+    "sonarrMonitored": "{{title}} Staffel {{s}}: in Sonarr überwacht",
+    "sonarrSearched": "{{title}} Staffel {{s}}: in Sonarr überwacht, Suche gestartet",
+    "sonarrFailed": "{{title}} Staffel {{s}}: konnte in Sonarr nicht überwacht werden ({{error}})"
   },
   "delivery": {
     "pending": "wartet",
@@ -228,7 +232,9 @@
     "seriesNewsWeb": "News-Suche im Web für jede Serie (Google News)",
     "seriesNewsWebHint": "Schickt den Serientitel an Google News, um aktuelle Schlagzeilen zu zeigen.",
     "followNewSeries": "Neuen Serien aus Sonarr automatisch folgen",
-    "followNewSeriesHint": "Für Folgen, die beim Hinzufügen schon da sind, kommt keine Meldung. Wem du nicht folgen willst, entfolgst du einzeln."
+    "followNewSeriesHint": "Für Folgen, die beim Hinzufügen schon da sind, kommt keine Meldung. Wem du nicht folgen willst, entfolgst du einzeln.",
+    "sonarrMonitorNewSeasons": "Neue Staffeln gefolgter Serien in Sonarr überwachen",
+    "sonarrMonitorNewSeasonsHint": "Finalarr schreibt dann in Sonarr: Listet Sonarr bei einer gefolgten Serie eine neue Staffel, die es nicht überwacht, schaltet Finalarr Serie und diese Staffel auf überwacht – alte Staffeln bleiben, wie sie sind – und sucht sofort, wenn schon Folgen ausgestrahlt sind. Du bekommst dazu eine Meldung."
   },
   "anilist": {
     "badge": "AniList",

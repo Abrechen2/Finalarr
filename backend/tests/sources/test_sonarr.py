@@ -150,3 +150,45 @@ def test_tags_and_series_tag_ids(client):
     responses.get(f"{BASE}/api/v3/series", json=[{**fixture("series.json")[0], "tags": [1]}])
     assert client.tags() == {1: "anime", 2: "kids"}
     assert client.series_list()[0].tags == (1,)
+
+
+@responses.activate
+def test_monitor_season_changes_only_that_season_and_keeps_every_other_field(client):
+    series = {
+        "id": 7,
+        "title": "Slime",
+        "monitored": False,
+        "qualityProfileId": 4,
+        "seasons": [
+            {"seasonNumber": 1, "monitored": False},
+            {"seasonNumber": 2, "monitored": False},
+        ],
+    }
+    responses.get(f"{BASE}/api/v3/series/7", json=series)
+    responses.put(f"{BASE}/api/v3/series/7", json=series, status=202)
+    client.monitor_season(7, 2)
+    sent = json.loads(responses.calls[1].request.body)
+    assert sent["monitored"] is True and sent["qualityProfileId"] == 4
+    assert sent["seasons"] == [
+        {"seasonNumber": 1, "monitored": False},
+        {"seasonNumber": 2, "monitored": True},
+    ]
+    assert responses.calls[1].request.headers["X-Api-Key"] == "secret-key"
+
+
+@responses.activate
+def test_search_season_sends_a_season_search_command(client):
+    responses.post(f"{BASE}/api/v3/command", json={"id": 1}, status=201)
+    client.search_season(7, 2)
+    assert json.loads(responses.calls[0].request.body) == {
+        "name": "SeasonSearch",
+        "seriesId": 7,
+        "seasonNumber": 2,
+    }
+
+
+@responses.activate
+def test_a_refused_write_is_an_error(client):
+    responses.post(f"{BASE}/api/v3/command", status=400)
+    with pytest.raises(SonarrResponseError):
+        client.search_season(7, 2)

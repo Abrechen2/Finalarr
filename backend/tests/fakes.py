@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from finalarr.sources.sonarr import SonarrEpisode, SonarrSeries, SonarrUnreachable
+from finalarr.sources.sonarr import (
+    SonarrEpisode,
+    SonarrResponseError,
+    SonarrSeries,
+    SonarrUnreachable,
+)
 
 BASE_AIR = datetime(2026, 1, 5, 15, tzinfo=UTC)
 
@@ -52,6 +57,7 @@ class FakeSonarr:
         self.calls: list[str] = []
         self.down = False
         self.tag_labels: dict[int, str] = {}
+        self.refuse_writes = False
 
     def add(self, series: SonarrSeries, episodes=()) -> None:
         self.series_by_id[series.id] = series
@@ -77,6 +83,14 @@ class FakeSonarr:
     def episodes(self, series_id: int):
         self._check(f"episodes:{series_id}")
         return list(self.episodes_by_series.get(series_id, []))
+
+    def monitor_season(self, series_id: int, season_number: int):
+        self._check(f"monitor:{series_id}:{season_number}")
+        if self.refuse_writes:
+            raise SonarrResponseError("Sonarr answered HTTP 400 for /api/v3/series")
+
+    def search_season(self, series_id: int, season_number: int):
+        self._check(f"search:{series_id}:{season_number}")
 
 
 class FakeAnilist:

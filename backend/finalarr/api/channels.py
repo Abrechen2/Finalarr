@@ -31,6 +31,7 @@ EventName = Literal[
     "sequel_announced",
     "news_mention",
     "episode_delayed",
+    "sonarr_monitored",
 ]
 
 

@@ -43,6 +43,7 @@ class SettingsPatch(BaseModel):
     calendar_days_back: int | None = Field(default=None, ge=0, le=90)
     calendar_days_ahead: int | None = Field(default=None, ge=7, le=730)
     follow_new_series: StrictBool | None = None
+    sonarr_monitor_new_seasons: StrictBool | None = None
     auto_follow: StrictBool | None = None
     auto_follow_min_episodes: int | None = Field(default=None, ge=1, le=50)
     auto_follow_days: int | None = Field(default=None, ge=1, le=365)
