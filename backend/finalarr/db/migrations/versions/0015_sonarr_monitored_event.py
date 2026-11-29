@@ -27,6 +27,11 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    # Foreign keys are off during migrations: remove the deliveries with their events.
+    op.execute(
+        "DELETE FROM deliveries WHERE event_id IN "
+        "(SELECT id FROM events WHERE type = 'sonarr_monitored')"
+    )
     op.execute("DELETE FROM events WHERE type = 'sonarr_monitored'")
     with op.batch_alter_table("events") as batch_op:
         batch_op.drop_constraint("ck_events_type", type_="check")

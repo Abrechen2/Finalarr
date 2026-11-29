@@ -26,6 +26,10 @@ data carry over to every 1.x release; a change that needs you to act comes only 
   any headline with that number ("Tune In to the Midnight Heart season 2" on 2.5
   Dimensional Seduction).
 
+- The series filters *behind* / *caught up* and the dashboard's *continue watching*
+  compared each series with the furthest episode watched in *any* series, so a series
+  could be missing from *behind*. Each series now uses its own.
+
 ### Changed
 - *Follow all* also follows series Sonarr no longer monitors, since a new season can still
   be announced for them.

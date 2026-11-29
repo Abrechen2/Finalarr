@@ -207,3 +207,35 @@ def test_marked_complete_hides_unwatched_episodes_until_new_ones_arrive(db):
         state = series_watch(s, slime)
         assert state["complete"] is False  # new episode: no longer complete
         assert state["next_unwatched"] == {"season": 1, "episode": 4}
+
+
+def test_one_series_mark_does_not_hide_another_series_unwatched_episodes(db):
+    from finalarr.services.watch_state import mark_complete
+
+    with db.session() as s:
+        andor = by_title(s, "Andor")
+        andor.seasons[0].episodes.append(m.Episode(sonarr_episode_id=99, number=3, has_file=True))
+        mark_complete(s, by_title(s, "Slime"), True, date(2026, 11, 20))
+        mark_complete(s, andor, True, date(2026, 11, 20))
+        andor.watched_through = 100_002  # before Andor E03, which is unwatched on disk
+        s.commit()
+        behind = list(s.scalars(watch_filter(select(m.Series.title), "behind")))
+    assert behind == ["Andor"]
+
+
+def test_marking_a_season_of_future_episodes_does_not_skip_them(db):
+    from finalarr.services.watch_state import mark_complete
+
+    with db.session() as s:
+        instance = s.scalar(select(m.SonarrInstance))
+        future = m.Series(instance=instance, sonarr_id=7, title="Future", followed=True)
+        season = m.Season(number=1)
+        season.episodes += [m.Episode(sonarr_episode_id=70 + i, number=i) for i in (1, 2)]
+        future.seasons.append(season)
+        s.add(future)
+        s.flush()
+        mark_complete(s, future, True, date(2026, 11, 20))
+        season.episodes[0].has_file = True  # E01 arrives later
+        s.commit()
+        state = series_watch(s, future)
+    assert (state["complete"], state["next_unwatched"]) == (False, {"season": 1, "episode": 1})

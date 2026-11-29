@@ -11,7 +11,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
 from sqlalchemy import Select, and_, case, exists, func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from finalarr.db import models as m
 
@@ -46,7 +46,9 @@ def _furthest(series_id: Any) -> Any:
         .where(m.WatchedEpisode.series_id == series_id, m.WatchedEpisode.season_number > 0)
         .scalar_subquery()
     )
-    marked = select(m.Series.watched_through).where(m.Series.id == series_id).scalar_subquery()
+    # An alias, so that it never matches "series.id = series.id" in a query over series.
+    inner = aliased(m.Series)
+    marked = select(inner.watched_through).where(inner.id == series_id).scalar_subquery()
     return greatest(watched, marked)
 
 
@@ -58,7 +60,9 @@ def _unwatched_on_disk(series_id: Any) -> Select[Any]:
             m.Season.series_id == series_id,
             m.Season.number > 0,
             m.Episode.has_file.is_(True),
-            m.Season.number * EPISODE_ORDER + m.Episode.number > _furthest(series_id),
+            # Correlated through the season row of this query: in an outer query over
+            # series, series.id would not reach these nested subqueries.
+            m.Season.number * EPISODE_ORDER + m.Episode.number > _furthest(m.Season.series_id),
             ~_seen_by_anyone(),
         )
     )
@@ -255,16 +259,20 @@ def mark_complete(s: Session, series: m.Series, complete: bool, today: date) -> 
         series.watched_through = None
         return
     end_of_today = datetime.combine(today + timedelta(days=1), time(), UTC)
-    position = s.scalar(
-        select(func.max(m.Season.number * EPISODE_ORDER + m.Episode.number))
+    pos = m.Season.number * EPISODE_ORDER + m.Episode.number
+    regular = (
+        select(func.max(pos), func.min(pos))
         .select_from(m.Episode)
         .join(m.Season)
-        .where(
-            m.Season.series_id == series.id,
-            m.Season.number > 0,
-            or_(m.Episode.has_file.is_(True), m.Episode.air_date_utc < end_of_today),
-        )
+        .where(m.Season.series_id == series.id, m.Season.number > 0)
     )
+    position, _ = s.execute(
+        regular.where(or_(m.Episode.has_file.is_(True), m.Episode.air_date_utc < end_of_today))
+    ).one()
+    if position is None:
+        # Only episodes still to come: everything before the first one is watched.
+        _, first = s.execute(regular).one()
+        position = None if first is None else first - 1
     if position is None:
         last_season = s.scalar(
             select(func.max(m.Season.number)).where(
