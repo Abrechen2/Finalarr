@@ -16,6 +16,7 @@ import requests
 from sqlalchemy import delete, insert
 from sqlalchemy.orm import Session
 
+from finalarr.db.cache_store import store
 from finalarr.db.models import AnilistCache, AnilistMapping, FribbId
 from finalarr.db.session import Database
 from finalarr.services.source_catalog import disabled_sources
@@ -83,7 +84,7 @@ def store_fribb(
             for t, s, a in rows
         ),
     )
-    session.merge(AnilistCache(key=META_KEY, body_json="{}", expires_at=now + REFRESH_AFTER))
+    store(session, META_KEY, "{}", now + REFRESH_AFTER)
 
 
 def _insert(session: Session, model: Any, values: Iterable[dict[str, Any]]) -> None:

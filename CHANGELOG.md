@@ -36,6 +36,10 @@ data carry over to every 1.x release; a change that needs you to act comes only 
   compared each series with the furthest episode watched in *any* series, so a series
   could be missing from *behind*. Each series now uses its own.
 
+- Opening a series could fail one of its boxes (episode-count details, extras) with an
+  error: two requests that both missed the cache wrote the same key, and the second one
+  hit the unique constraint. Cache writes are a single upsert now.
+
 ### Changed
 - **Series cards, reworked**: the title stays on one line (shortened, full name on hover),
   and two chips say what comes next — airing 7/12, season 4 from a date, announced,

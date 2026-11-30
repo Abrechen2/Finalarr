@@ -8,6 +8,7 @@ from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Protocol
 
+from finalarr.db.cache_store import store
 from finalarr.db.models import AnilistCache
 from finalarr.db.session import Database
 from finalarr.services.announcements import Announced, SourceError
@@ -40,9 +41,7 @@ class JsonCache:
 
     def put(self, key: str, value: Any, ttl: timedelta) -> None:
         with self._db.session() as s:
-            s.merge(
-                AnilistCache(key=key, body_json=json.dumps(value), expires_at=self._clock() + ttl)
-            )
+            store(s, key, json.dumps(value), self._clock() + ttl)
             s.commit()
 
     def remember(

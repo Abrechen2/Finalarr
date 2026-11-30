@@ -8,6 +8,7 @@ from typing import Protocol
 
 from sqlalchemy import select
 
+from finalarr.db.cache_store import store
 from finalarr.db.models import AnilistCache
 from finalarr.db.session import Database
 from finalarr.sources.anilist import AnilistMedia
@@ -80,8 +81,6 @@ class CachedAnilist:
             for media_id in missing:
                 media = fetched.get(media_id)
                 body = media.model_dump_json(by_alias=True) if media else "null"
-                s.merge(
-                    AnilistCache(key=_key(media_id), body_json=body, expires_at=ttl_for(media, now))
-                )
+                store(s, _key(media_id), body, ttl_for(media, now))
             s.commit()
         return found | fetched
