@@ -2,21 +2,6 @@
 
 All notable changes to Finalarr are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow SemVer.
 
-## [1.0.1] – unreleased
-
-Privacy: less leaves your network by default.
-
-### Changed
-- **Posters and backgrounds come from your Sonarr through Finalarr.** The browser used to
-  load them from TVDB's image servers on every page; now it only talks to Finalarr, which
-  takes Sonarr's resized copies and keeps them for a week (an older copy is served while
-  Sonarr is away).
-- **Google News is off by default** for new installations: it receives the series title
-  for the news box. Installations already in use keep their setting; switch it under
-  *Settings → Data sources*.
-- README: a privacy table of every service Finalarr contacts, what it sends and whether it
-  is on by default.
-
 ## [1.0.0] – 2026-12-01
 
 The first stable release, with a stability promise: settings, environment variables and
@@ -56,6 +41,15 @@ data carry over to every 1.x release; a change that needs you to act comes only 
   hit the unique constraint. Cache writes are a single upsert now.
 
 ### Changed
+- **Posters and backgrounds come from your Sonarr through Finalarr.** The browser used to
+  load them from TVDB's image servers on every page; now it only talks to Finalarr, which
+  takes Sonarr's resized copies and keeps them for a week (an older copy is served while
+  Sonarr is away).
+- **Google News is off by default** for new installations: it receives the series title
+  for the news box. Installations already in use keep their setting; switch it under
+  *Settings → Data sources*.
+- README: a privacy table of every service Finalarr contacts, what it sends and whether it
+  is on by default.
 - **Series cards, reworked**: the title stays on one line (shortened, full name on hover),
   and two chips say what comes next — airing 7/12, season 4 from a date, announced,
   complete, ended — and how far it was watched: watched it all (gold), unwatched count,

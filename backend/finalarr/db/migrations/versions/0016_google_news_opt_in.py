@@ -1,4 +1,4 @@
-"""Google News search is off by default from 1.0.1; installations in use keep it on
+"""Google News search is off by default from 1.0; installations in use keep it on
 
 Revision ID: 0016
 Revises: 0015

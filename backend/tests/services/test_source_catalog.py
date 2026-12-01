@@ -32,7 +32,7 @@ def test_every_source_has_terms_and_https_links():
 
 def test_all_sources_but_google_news_on_by_default(session):
     views = source_views(session, Keys)
-    # Google News gets the series title: opt-in since 1.0.1.
+    # Google News gets the series title: opt-in since 1.0.
     assert [v["id"] for v in views if not v["enabled"]] == ["google_news"]
     by_id = {v["id"]: v for v in views}
     assert (by_id["tmdb"]["needs_key"], by_id["tmdb"]["configured"]) == (True, True)

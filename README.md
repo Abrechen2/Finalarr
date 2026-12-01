@@ -108,7 +108,7 @@ check. abrechen2 receives nothing from it. What it contacts, and what it sends:
 | Your notification channels | the messages | only the channels you add |
 | AniList, Fribb's anime-lists (GitHub), MyAnimeList via Jikan, TVmaze | TVDB/AniList ids, series titles | on by default; each can be switched off |
 | LiveChart.me, Anime News Network, Anime2You, Crunchyroll | nothing but the request for their public news feed | on by default; each can be switched off |
-| Google News | the series title, for the news box | **off by default** (since 1.0.1) |
+| Google News | the series title, for the news box | **off by default** |
 | TMDB, Trakt, AnimeSchedule.net | ids and titles | only if you add their key |
 | YouTube (youtube-nocookie.com) | the video id; your browser loads it | only when you click a trailer |
 
