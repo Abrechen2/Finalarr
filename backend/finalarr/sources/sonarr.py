@@ -15,6 +15,12 @@ import requests
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
 TIMEOUT_SECONDS = 10
+RASTER_MAGIC = {
+    "image/jpeg": (b"\xff\xd8\xff",),
+    "image/png": (b"\x89PNG\r\n\x1a\n",),
+    "image/webp": (b"RIFF",),
+    "image/gif": (b"GIF87a", b"GIF89a"),
+}
 _T = TypeVar("_T")
 
 
@@ -138,8 +144,11 @@ class SonarrClient:
         """An image Sonarr keeps for the series (e.g. ``poster-250.jpg``), with its type."""
         path = f"/api/v3/mediacover/{series_id}/{name}"
         response = self._request("GET", path)
-        kind = response.headers.get("Content-Type", "").split(";", 1)[0].strip()
-        if not kind.startswith("image/"):
+        kind = response.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+        # Raster images only, checked by their first bytes too: an SVG would run script
+        # from Finalarr's own origin.
+        magic = RASTER_MAGIC.get(kind)
+        if magic is None or not any(response.content.startswith(m) for m in magic):
             raise SonarrResponseError(f"Unexpected response from Sonarr for {path}")
         return response.content, kind
 

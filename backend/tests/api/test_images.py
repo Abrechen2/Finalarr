@@ -81,3 +81,11 @@ def test_missing_and_unknown(api, app):
 def test_images_need_the_login(client, app):
     sid = _series(app)
     assert client.get(f"/api/v1/series/{sid}/poster").status_code == 401
+
+
+def test_images_cannot_run_as_active_content(api, app):
+    app.extensions["finalarr.sonarr_client"] = lambda instance: FakeCovers()
+    sid = _series(app)
+    response = api.get(f"/api/v1/series/{sid}/poster")
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert "sandbox" in response.headers["Content-Security-Policy"]

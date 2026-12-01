@@ -44,6 +44,9 @@ def _send(path: Path) -> Response:
     kind = path.with_suffix(".type").read_text(encoding="ascii")
     response = Response(path.read_bytes(), mimetype=kind)
     response.headers["Cache-Control"] = f"private, max-age={BROWSER_MAX_AGE}"
+    # Never sniffed or run as a document, even if a cached file were not an image.
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
     return response
 
 

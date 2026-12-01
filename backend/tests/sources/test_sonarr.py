@@ -198,10 +198,10 @@ def test_a_refused_write_is_an_error(client):
 def test_media_cover_returns_the_image_from_sonarr(client):
     responses.get(
         f"{BASE}/api/v3/mediacover/7/poster-250.jpg",
-        body=b"\xff\xd8jpeg",
+        body=b"\xff\xd8\xffjpeg",
         content_type="image/jpeg",
     )
-    assert client.media_cover(7, "poster-250.jpg") == (b"\xff\xd8jpeg", "image/jpeg")
+    assert client.media_cover(7, "poster-250.jpg") == (b"\xff\xd8\xffjpeg", "image/jpeg")
     assert responses.calls[0].request.headers["X-Api-Key"] == "secret-key"
 
 
@@ -209,6 +209,16 @@ def test_media_cover_returns_the_image_from_sonarr(client):
 def test_media_cover_refuses_what_is_not_an_image(client):
     responses.get(
         f"{BASE}/api/v3/mediacover/7/poster-250.jpg", body="<html>", content_type="text/html"
+    )
+    with pytest.raises(SonarrResponseError):
+        client.media_cover(7, "poster-250.jpg")
+
+
+@responses.activate
+def test_media_cover_accepts_only_raster_images(client):
+    svg = b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
+    responses.get(
+        f"{BASE}/api/v3/mediacover/7/poster-250.jpg", body=svg, content_type="image/svg+xml"
     )
     with pytest.raises(SonarrResponseError):
         client.media_cover(7, "poster-250.jpg")
