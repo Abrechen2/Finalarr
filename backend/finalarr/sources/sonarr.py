@@ -134,6 +134,15 @@ class SonarrClient:
     def episodes(self, series_id: int) -> list[SonarrEpisode]:
         return self._get("/api/v3/episode", list[SonarrEpisode], {"seriesId": series_id})
 
+    def media_cover(self, series_id: int, name: str) -> tuple[bytes, str]:
+        """An image Sonarr keeps for the series (e.g. ``poster-250.jpg``), with its type."""
+        path = f"/api/v3/mediacover/{series_id}/{name}"
+        response = self._request("GET", path)
+        kind = response.headers.get("Content-Type", "").split(";", 1)[0].strip()
+        if not kind.startswith("image/"):
+            raise SonarrResponseError(f"Unexpected response from Sonarr for {path}")
+        return response.content, kind
+
     def monitor_season(self, series_id: int, season_number: int) -> None:
         """Monitor the series and this one season; the rest of Sonarr's series record
         (quality profile, path, other seasons) goes back unchanged."""

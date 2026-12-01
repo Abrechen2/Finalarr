@@ -14,6 +14,7 @@ from sqlalchemy import Select, and_, case, exists, func, or_, select
 from sqlalchemy.orm import Session, aliased
 
 from finalarr.db import models as m
+from finalarr.services.images import image_path
 
 CONTINUE_LIMIT = 10
 # Orders (season, episode) as one number: season 3 episode 12 → 3_00012.
@@ -194,7 +195,7 @@ def continue_watching(s: Session, limit: int = CONTINUE_LIMIT) -> list[dict[str,
             {
                 "series_id": series.id,
                 "title": series.title,
-                "poster_url": series.poster_url,
+                "poster_url": image_path(series, "poster"),
                 "unwatched": unwatched,
                 "next": first,
                 "last_watched": last_watched.isoformat() if last_watched else None,

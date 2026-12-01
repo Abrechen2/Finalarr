@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <Container version="2">
-  <Name>finalarr</Name>
+  <Name>Finalarr</Name>
   <Repository>ghcr.io/abrechen2/finalarr:latest</Repository>
   <Registry>https://github.com/Abrechen2/Finalarr/pkgs/container/finalarr</Registry>
   <Network>bridge</Network>
@@ -8,7 +8,7 @@
   <Privileged>false</Privileged>
   <Support>https://github.com/Abrechen2/Finalarr/issues</Support>
   <Project>https://github.com/Abrechen2/Finalarr</Project>
-  <Overview>Season-finale and season-complete notifier for Sonarr. Tells you once when new episodes are on disk, when the season finale has landed and when a season is complete (AniList cross-check for anime, split cours included), and what you are still waiting for: announced seasons and sequels, postponed episodes, the next air date. Calendar with iCal feed. Telegram, Discord, Pushover, webhooks or any Apprise URL. Web UI in German and English. A project by abrechen2 (https://www.abrechen2.de/en/).</Overview>
+  <Overview>Season-finale and season-complete notifier for Sonarr. Tells you once when new episodes are on disk, when the season finale has landed and when a season is complete (AniList cross-check for anime, split cours included), and what you are still waiting for: announced seasons and sequels, postponed episodes, the next air date. Follows the series you watch in Emby, Jellyfin or Plex and shows what is still unwatched. Calendar with iCal feed. Telegram, Discord, Pushover, webhooks or any Apprise URL. Web UI in German and English. A project by abrechen2 (https://www.abrechen2.de/en/).</Overview>
   <Category>MediaApp:Video Tools: Status:Stable</Category>
   <WebUI>http://[IP]:[PORT:5790]/</WebUI>
   <Icon>https://raw.githubusercontent.com/Abrechen2/Finalarr/main/assets/icon-512.png</Icon>

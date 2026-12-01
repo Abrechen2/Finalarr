@@ -192,3 +192,23 @@ def test_a_refused_write_is_an_error(client):
     responses.post(f"{BASE}/api/v3/command", status=400)
     with pytest.raises(SonarrResponseError):
         client.search_season(7, 2)
+
+
+@responses.activate
+def test_media_cover_returns_the_image_from_sonarr(client):
+    responses.get(
+        f"{BASE}/api/v3/mediacover/7/poster-250.jpg",
+        body=b"\xff\xd8jpeg",
+        content_type="image/jpeg",
+    )
+    assert client.media_cover(7, "poster-250.jpg") == (b"\xff\xd8jpeg", "image/jpeg")
+    assert responses.calls[0].request.headers["X-Api-Key"] == "secret-key"
+
+
+@responses.activate
+def test_media_cover_refuses_what_is_not_an_image(client):
+    responses.get(
+        f"{BASE}/api/v3/mediacover/7/poster-250.jpg", body="<html>", content_type="text/html"
+    )
+    with pytest.raises(SonarrResponseError):
+        client.media_cover(7, "poster-250.jpg")

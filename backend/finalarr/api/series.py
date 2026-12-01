@@ -24,6 +24,7 @@ from finalarr.db.models import (
     Series,
     SonarrInstance,
 )
+from finalarr.services.images import image_path
 from finalarr.services.media_write import write_complete, write_corrections
 from finalarr.services.reconcile_queue import enqueue
 from finalarr.services.series_extras import series_extras
@@ -105,7 +106,7 @@ def series_summary(series: Series) -> dict[str, Any]:
         "year": series.year,
         "series_type": series.series_type,
         "status": series.status,
-        "poster_url": series.poster_url,
+        "poster_url": image_path(series, "poster"),
         "monitored": series.monitored,
         "followed": series.followed,
         "follow_mode": series.follow_mode,
@@ -163,7 +164,7 @@ def series_detail(series: Series) -> dict[str, Any]:
         "network": series.network,
         "runtime": series.runtime,
         "genres": json.loads(series.genres_json or "[]"),
-        "fanart_url": series.fanart_url,
+        "fanart_url": image_path(series, "fanart"),
     }
     body["seasons"] = [
         {

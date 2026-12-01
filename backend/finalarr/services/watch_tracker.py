@@ -16,6 +16,7 @@ from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session
 
 from finalarr.db import models as m
+from finalarr.services.images import image_path
 from finalarr.services.watch_state import EPISODE_ORDER, greatest
 
 WEEKS = 12
@@ -234,7 +235,7 @@ def tracker_series(
         {
             "series_id": row.series.id,
             "title": row.series.title,
-            "poster_url": row.series.poster_url,
+            "poster_url": image_path(row.series, "poster"),
             "state": row.state,
             "watched": row.watched,
             "unwatched": row.unwatched,

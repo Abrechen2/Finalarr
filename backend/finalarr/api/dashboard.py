@@ -14,6 +14,7 @@ from finalarr.api.common import database
 from finalarr.api.events import event_view
 from finalarr.api.series import counted
 from finalarr.db.models import Channel, Delivery, Episode, Event, Season, Series, SonarrInstance
+from finalarr.services.images import image_path
 from finalarr.services.watch_state import continue_watching
 
 bp = Blueprint("dashboard", __name__, url_prefix="/api/v1")
@@ -44,7 +45,7 @@ def _season_card(series: Series, season: Season, now: datetime) -> dict[str, Any
         "series_id": series.id,
         "season_id": season.id,
         "title": series.title,
-        "poster_url": series.poster_url,
+        "poster_url": image_path(series, "poster"),
         "season": season.number,
         "state": season.state,
         "have": sum(1 for e in episodes if e.has_file),

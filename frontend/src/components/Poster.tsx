@@ -11,9 +11,11 @@ export function Poster({ url, size = 'sm' }: { url: string | null; size?: 'sm' |
       </div>
     )
   }
+  // Finalarr's own image route has a larger copy for the series page.
+  const src = size === 'lg' && url.startsWith('/api/') ? `${url}?size=lg` : url
   return (
     <img
-      src={url}
+      src={src}
       alt=""
       loading="lazy"
       referrerPolicy="no-referrer"

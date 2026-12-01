@@ -133,7 +133,7 @@ def test_continue_watching_lists_started_series_with_unwatched_files(db):
         {
             "series_id": rows[0]["series_id"],
             "title": "Slime",
-            "poster_url": "p",
+            "poster_url": f"/api/v1/series/{rows[0]['series_id']}/poster",
             "unwatched": 1,
             "next": {"season": 1, "episode": 3},
             "last_watched": "2026-11-08",

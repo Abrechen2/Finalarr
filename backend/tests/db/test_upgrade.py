@@ -75,7 +75,8 @@ def test_upgrading_from_the_first_schema_keeps_every_row(tmp_path):
     command.upgrade(db._alembic(), "0010")
     _run(db, MEDIA)
     db.migrate()
-    assert _counts(db) == dict.fromkeys(TABLES, 1)
+    # 0016 adds one setting (Google News stays on for an installation in use).
+    assert _counts(db) == dict.fromkeys(TABLES, 1) | {"settings": 2}
     db.dispose()
 
 
@@ -115,3 +116,20 @@ def test_only_the_newest_pre_migration_backups_are_kept(tmp_path):
     assert "finalarr-20260101-000000.db" in names
     assert any(n.startswith(f"finalarr-before-{HEAD}-") for n in names)
     db.dispose()
+
+
+def test_google_news_stays_on_for_installations_that_had_it_and_is_off_for_new_ones(tmp_path):
+    from finalarr.services.settings_store import load_settings
+
+    used = Database(tmp_path / "used.db")
+    command.upgrade(used._alembic(), "0015")
+    _run(used, OLDEST[:1])  # a Sonarr instance: this installation is in use
+    used.migrate()
+    with used.session() as s:
+        assert load_settings(s)["series_news_web"] is True
+    used.dispose()
+    fresh = Database(tmp_path / "fresh.db")
+    fresh.migrate()
+    with fresh.session() as s:
+        assert load_settings(s)["series_news_web"] is False
+    fresh.dispose()

@@ -199,6 +199,9 @@ def test_series_news_endpoint(api, app, library):
         ]
 
     app.extensions["finalarr.news_fetch"] = fake_fetch
+    off = api.get(f"/api/v1/series/{library['slime']}/news?lang=en").get_json()
+    assert (off["web_enabled"], seen) == (False, [])  # opt-in: nothing sent to Google
+    api.patch("/api/v1/settings", json={"series_news_web": True})
     body = api.get(f"/api/v1/series/{library['slime']}/news?lang=en").get_json()
     assert body["web_enabled"] is True
     assert body["items"][0]["title"] == "Slime season 4 part 3 dated"
@@ -226,7 +229,8 @@ def test_detail_carries_sonarr_details_and_delays(api, app, library):
         "network": "Tokyo MX",
         "runtime": 24,
         "genres": ["Anime"],
-        "fanart_url": "https://img/fanart.jpg",
+        # Served by Finalarr from Sonarr, not loaded from TVDB by the browser.
+        "fanart_url": f"/api/v1/series/{library['slime']}/fanart",
     }
     assert body["waiting"]["key"]
     episodes = body["seasons"][0]["episodes"]

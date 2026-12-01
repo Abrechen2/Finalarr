@@ -3,7 +3,7 @@
 # Finalarr
 
 [![CI](https://github.com/Abrechen2/Finalarr/actions/workflows/ci.yml/badge.svg)](https://github.com/Abrechen2/Finalarr/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Abrechen2/Finalarr?include_prereleases&label=release)](https://github.com/Abrechen2/Finalarr/releases)
+[![Release](https://img.shields.io/github/v/release/Abrechen2/Finalarr?label=release)](https://github.com/Abrechen2/Finalarr/releases)
 [![Image](https://img.shields.io/badge/image-ghcr.io-2496ed)](https://github.com/Abrechen2/Finalarr/pkgs/container/finalarr)
 [![Licence](https://img.shields.io/badge/licence-GPL--3.0-blue)](LICENSE)
 
@@ -32,9 +32,11 @@ renewals, announced sequels, postponed episodes and the next air date.
 - **Follows what you watch**: connect Emby, Jellyfin or Plex, pick whose viewing counts, and
   Finalarr follows the series you actually watch — and shows who watched which episode and
   what is still unwatched. The *Watched* tab adds stats and a list of what you are behind
-  on.
-- **Keeps Sonarr on track** if you want: a new season of a followed series that Sonarr no
-  longer monitors is monitored (and searched once it has aired) — off by default.
+  on; *Watched it all* marks a whole series in one click.
+- **Follows new series by default**, without a flood: nothing already on disk is reported.
+- **Can write back, if you switch it on** (both off by default): monitor a new season of a
+  followed series in Sonarr when Sonarr no longer monitors it, and send your watched marks
+  to Emby and Jellyfin.
 - **Calendar** in the app and as a subscribable iCal feed — finales only, premieres and
   finales, or every episode.
 - **Channels:** Telegram, Discord, Pushover, a webhook or any
@@ -90,28 +92,40 @@ a reverse proxy with HTTPS (see [docs/DEPLOY.md](docs/DEPLOY.md)).
 ### Setup
 
 The setup page walks you through it: add your Sonarr (URL and API key), paste the
-webhook URL Finalarr shows into *Sonarr → Settings → Connect → Webhook*, choose the series
-to follow and add a notification channel. All other options, optional keys (TMDB, Trakt,
+webhook URL Finalarr shows into *Sonarr → Settings → Connect → Webhook*, unfollow what does
+not interest you (Finalarr follows every series by default) and add a notification channel. All other options, optional keys (TMDB, Trakt,
 AnimeSchedule.net), backups, updates and reverse-proxy notes: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Privacy
 
-Finalarr talks to your Sonarr, your media servers (Emby, Jellyfin, Plex) if you connect
-them, the notification channels you configure, and public metadata sources: AniList and Fribb's anime-lists (GitHub), MyAnimeList via Jikan, TVmaze,
-the news feeds of LiveChart.me, Anime News Network, Anime2You and Crunchyroll, Google News
-(the series title, for the news box; can be switched off), plus TMDB, Trakt and
-AnimeSchedule.net only if you add their keys. Every source can be switched off under
-*Settings → Data sources*, which also lists each one's terms. A trailer is loaded from YouTube
-(youtube-nocookie.com) only when you click it. It sends TVDB/AniList ids or plain search
-terms — never your Sonarr address, keys or library contents. No telemetry.
+Finalarr runs on your server and reports to nobody: no telemetry, no account, no update
+check. abrechen2 receives nothing from it. What it contacts, and what it sends:
+
+| Who | What Finalarr sends | When |
+|---|---|---|
+| Your Sonarr | API requests with your key | always; **writes** only with *Monitor new seasons* (off by default) |
+| Your Emby / Jellyfin / Plex | requests with your token | only if you connect one; **writes** watched marks to Emby/Jellyfin only with *Write back* (off by default) |
+| Your notification channels | the messages | only the channels you add |
+| AniList, Fribb's anime-lists (GitHub), MyAnimeList via Jikan, TVmaze | TVDB/AniList ids, series titles | on by default; each can be switched off |
+| LiveChart.me, Anime News Network, Anime2You, Crunchyroll | nothing but the request for their public news feed | on by default; each can be switched off |
+| Google News | the series title, for the news box | **off by default** (since 1.0.1) |
+| TMDB, Trakt, AnimeSchedule.net | ids and titles | only if you add their key |
+| YouTube (youtube-nocookie.com) | the video id; your browser loads it | only when you click a trailer |
+
+Series posters and backgrounds come from your Sonarr through Finalarr, so your browser only
+talks to Finalarr. Your Sonarr address, keys and library are never sent to any of the
+public sources. Every source can be switched off under *Settings → Data sources*, which also
+links each one's terms.
 
 ## Development
 
 ```sh
-cd backend && python3.12 -m venv .venv && . .venv/bin/activate && pip install -e '.[dev]' && pytest
+cd backend && python3.12 -m venv .venv && . .venv/bin/activate \
+  && pip install -r requirements.txt && pip install -e '.[dev]' && pytest
 cd frontend && npm ci && npm test
 docker compose up --build   # http://localhost:5790
 e2e/run.sh                  # end-to-end test with a demo Sonarr
+e2e/jellyfin/run.sh         # acceptance test against a real Jellyfin (Docker)
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Design notes: [docs/DESIGN.md](docs/DESIGN.md).

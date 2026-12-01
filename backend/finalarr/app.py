@@ -18,6 +18,7 @@ from finalarr.api import (
     channels,
     dashboard,
     events,
+    images,
     instances,
     media_servers,
     rules,
@@ -209,6 +210,7 @@ def create_app(settings: Settings | None = None, static_dir: Path | None = None)
     app.register_blueprint(sources.bp)
     app.register_blueprint(media_servers.bp)
     app.register_blueprint(watch.bp)
+    app.register_blueprint(images.bp)
     app.extensions["finalarr.feed_limiter"] = RateLimiter(FEED_READS_PER_MINUTE, 60)
     spa_dir = static_dir or Path(os.environ.get("FINALARR_STATIC_DIR", _DEFAULT_STATIC_DIR))
 

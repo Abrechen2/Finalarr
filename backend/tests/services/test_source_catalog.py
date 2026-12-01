@@ -30,9 +30,10 @@ def test_every_source_has_terms_and_https_links():
     assert all(s.url.startswith("https://") and s.terms_url.startswith("https://") for s in CATALOG)
 
 
-def test_all_sources_on_by_default(session):
+def test_all_sources_but_google_news_on_by_default(session):
     views = source_views(session, Keys)
-    assert all(v["enabled"] for v in views)
+    # Google News gets the series title: opt-in since 1.0.1.
+    assert [v["id"] for v in views if not v["enabled"]] == ["google_news"]
     by_id = {v["id"]: v for v in views}
     assert (by_id["tmdb"]["needs_key"], by_id["tmdb"]["configured"]) == (True, True)
     assert (by_id["trakt"]["needs_key"], by_id["trakt"]["configured"]) == (True, False)
@@ -44,7 +45,7 @@ def test_switching_off_and_on(session):
     set_source(session, "tvmaze", False)
     set_source(session, "jikan", False)
     set_source(session, "jikan", True)
-    assert disabled_sources(session) == {"tvmaze"}
+    assert disabled_sources(session) == {"tvmaze", "google_news"}
     with pytest.raises(KeyError):
         set_source(session, "nope", False)
 
