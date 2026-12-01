@@ -1,4 +1,4 @@
-import { ArrowLeft, ExternalLink, MoreHorizontal } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useParams } from 'react-router'
@@ -33,27 +33,37 @@ const NO_DETAILS: SeriesDetails = {
 function SeasonSection({ series, season }: { series: SeriesDetail; season: SeasonDetail }) {
   const { t, i18n } = useTranslation()
   const title = season.number === 0 ? t('season.specials') : t('season.title', { n: season.number })
-  const [menuOpen, setMenuOpen] = useState(false)
+  // Where the count comes from, setting it by hand and "check now": behind the count,
+  // open straight away when the count is unclear.
+  const [countOpen, setCountOpen] = useState(
+    season.number > 0 && (season.disputed || season.expected === null),
+  )
+  const panel = `season-count-${season.id}`
   return (
     <section className="rounded-card border border-line bg-surface p-4">
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <h2 className="font-display font-semibold">{title}</h2>
         <StateBadge state={season.state} disputed={season.disputed} />
-        <span className="text-sm font-bold">
+        <button
+          type="button"
+          aria-expanded={countOpen}
+          aria-controls={panel}
+          aria-label={t('season.countButton', {
+            title,
+            have: season.have,
+            expected: season.expected ?? '?',
+          })}
+          title={t('count.title')}
+          onClick={() => setCountOpen(!countOpen)}
+          className={`inline-flex items-center gap-1 rounded-control border px-2 py-0.5 text-sm font-bold ${countOpen ? 'border-accent' : 'border-line hover:border-accent'}`}
+        >
           {season.have}/{season.expected ?? '?'}
-        </span>
-        {series.followed && (
-          <button
-            type="button"
-            aria-label={t('season.menu', { title })}
-            aria-expanded={menuOpen}
-            aria-controls={`season-menu-${season.id}`}
-            onClick={() => setMenuOpen(!menuOpen)}
-            className={`ml-auto rounded-control border px-1.5 py-0.5 ${menuOpen ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'}`}
-          >
-            <MoreHorizontal size={18} aria-hidden="true" />
-          </button>
-        )}
+          <ChevronDown
+            size={14}
+            aria-hidden="true"
+            className={`text-muted transition-transform ${countOpen ? 'rotate-180' : ''}`}
+          />
+        </button>
       </div>
       <p className="mb-3 text-sm text-muted">
         {season.expected && season.expected_source
@@ -84,20 +94,19 @@ function SeasonSection({ series, season }: { series: SeriesDetail; season: Seaso
             ` ${t('anilist.startsOn', { date: new Date(season.anilist_start).toLocaleDateString(i18n.language === 'en' ? 'en-GB' : 'de-DE') })}`}
         </p>
       )}
+      {countOpen && (
+        <div id={panel} className="mb-3 flex flex-col gap-3 rounded-card border border-line p-3">
+          {season.number > 0 && <CountSources season={season} />}
+          {series.followed && season.number > 0 && (
+            <SeasonOverride seriesId={series.id} season={season} />
+          )}
+          {series.followed && <SeasonCheck seasonId={season.id} title={series.title} />}
+        </div>
+      )}
       {season.episodes.length > 0 && <WatchCorrector series={series} season={season} />}
-      {season.number > 0 && <CountSources season={season} />}
       <SeasonParts seriesId={series.id} season={season} />
       {series.followed && series.series_type === 'anime' && season.number > 0 && (
         <AnilistPicker seriesId={series.id} seriesTitle={series.title} season={season} />
-      )}
-      {menuOpen && (
-        <div
-          id={`season-menu-${season.id}`}
-          className="mt-3 flex flex-col gap-3 rounded-card border border-line p-3"
-        >
-          {season.number > 0 && <SeasonOverride seriesId={series.id} season={season} />}
-          <SeasonCheck seasonId={season.id} title={series.title} />
-        </div>
       )}
     </section>
   )

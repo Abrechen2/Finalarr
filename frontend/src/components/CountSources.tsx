@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiFetch, errorText } from '../lib/api'
 import { formatDate } from '../lib/format'
@@ -76,21 +75,14 @@ function Note({ row }: { row: SourceRow }) {
 /** Every source's episode count for a season and the number Finalarr goes with. */
 export function CountSources({ season }: { season: SeasonDetail }) {
   const { t, i18n } = useTranslation()
-  const unclear = season.disputed || season.expected === null
-  const [open, setOpen] = useState(unclear)
   const data = useQuery({
     queryKey: ['seasons', season.id, 'count-sources'],
     queryFn: () => apiFetch<CountSourcesView>(`/api/v1/seasons/${season.id}/count-sources`),
-    enabled: open,
   })
   const view = data.data
   return (
-    <details
-      className="mt-3 text-sm"
-      open={open}
-      onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}
-    >
-      <summary className="cursor-pointer text-muted hover:text-ink">{t('count.title')}</summary>
+    <div className="text-sm">
+      <p className="mb-1 font-medium">{t('count.title')}</p>
       {data.isError && <p className="mt-2 text-bad">{errorText(t, data.error)}</p>}
       {view && (
         <div className="mt-2 flex flex-col gap-2">
@@ -145,6 +137,6 @@ export function CountSources({ season }: { season: SeasonDetail }) {
           )}
         </div>
       )}
-    </details>
+    </div>
   )
 }

@@ -149,8 +149,8 @@
     "tvdbMissing": "Sonarr does not know this season yet.",
     "disputed": "Sonarr lists {{sonarr}} episodes, AniList says {{anilist}}. \"Complete\" waits for the larger number until you set it via ⋯.",
     "notFollowed": "You do not follow this series. Follow it so Finalarr fetches its episodes and sends reports.",
-    "menu": "Settings for {{title}}",
-    "disputedExternal": "Sonarr lists {{sonarr}} episodes, {{source}} says {{other}}. \"Complete\" waits for the larger number until you set it via ⋯."
+    "disputedExternal": "Sonarr lists {{sonarr}} episodes, {{source}} says {{other}}. \"Complete\" waits for the larger number until you set it via ⋯.",
+    "countButton": "{{title}}: {{have}} of {{expected}} episodes – where the count comes from"
   },
   "episode": {
     "file": "on disk",
@@ -587,7 +587,7 @@
     "undo": "Take the correction back",
     "close": "Close",
     "corrected": "corrected by hand",
-    "correctHint": "Tip: click an episode to correct its watched state.",
+    "correctHint": "Click an episode to correct it on its own.",
     "complete": "Watched it all",
     "completeDone": "Marked as watched in full.",
     "completeUndo": "Take the mark back",

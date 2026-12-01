@@ -4,6 +4,13 @@ All notable changes to Finalarr are documented here. Format: [Keep a Changelog](
 
 ## [1.0.1] – unreleased
 
+### Changed
+- **Season controls, rearranged.** The episode count in a season's header is a button:
+  it opens where the count comes from, setting it by hand and *Check now* (open by itself
+  when the count is unclear); the ⋯ menu is gone. *Whole season watched / unwatched* sit
+  above the episode grid, and clicking an episode opens a small menu right at it (Escape
+  or a click elsewhere closes it).
+
 ### Fixed
 - *Watched it all* marked aired episodes that were not on disk (Sonarr often has
   placeholder dates for a coming season). It now counts up to the last episode on disk;

@@ -229,21 +229,19 @@ test('watch and follow-mode filters and badges', async () => {
   )
 })
 
-test('the episode count override sits behind the season menu', async () => {
+test('the season count opens where it comes from, setting it and check now', async () => {
   mockFetch({ 'GET /api/v1/series/1': { body: detail } })
   renderDetail()
   await screen.findByRole('heading', { name: 'Slime' })
-  expect(screen.queryByLabelText('Folgenzahl selbst festlegen')).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Jetzt prüfen' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Von Sonarr neu laden' })).not.toBeInTheDocument()
-  const menu = screen.getByRole('button', { name: 'Einstellungen für Staffel 3' })
-  expect(menu).toHaveAttribute('aria-expanded', 'false')
-  fireEvent.click(menu)
-  expect(menu).toHaveAttribute('aria-expanded', 'true')
-  expect(screen.getByLabelText('Folgenzahl selbst festlegen')).toBeInTheDocument()
-  expect(screen.getByText(/Ersetzt, was Sonarr und AniList sagen/)).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Jetzt prüfen' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Von Sonarr neu laden' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Einstellungen für/ })).not.toBeInTheDocument()
+  // Season 3 is disputed and season 4 has no count: both explain themselves at once.
+  const count = screen.getByRole('button', { name: /^Staffel 3: 1 von 24 Folgen/ })
+  expect(count).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getAllByLabelText('Folgenzahl selbst festlegen')).toHaveLength(2)
+  expect(screen.getAllByRole('button', { name: 'Jetzt prüfen' })).toHaveLength(2)
+  fireEvent.click(count)
+  expect(count).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.getAllByLabelText('Folgenzahl selbst festlegen')).toHaveLength(1)
 })
 
 test('a live-action dispute names the external source', async () => {

@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { episodeCell, isSeasonFinale, pad } from '../lib/episodes'
 import { formatDate } from '../lib/format'
@@ -24,6 +25,7 @@ export function EpisodeGrid({
   corrected = [],
   selected,
   onSelect,
+  menu,
   now = new Date(),
 }: {
   season: number
@@ -39,6 +41,8 @@ export function EpisodeGrid({
   selected?: number
   /** Makes every square a button, e.g. to correct its watched state. */
   onSelect?: (episode: number) => void
+  /** Shown right at the selected square (e.g. the watched-state menu). */
+  menu?: ReactNode
   now?: Date
 }) {
   const { t, i18n } = useTranslation()
@@ -94,7 +98,7 @@ export function EpisodeGrid({
           `${code} ${episode.title}${delayed ? ` (${delayed})` : ''}${seen ? ` – ${seen}` : ''}`.trim()
         const gap = partStarts.includes(episode.number) ? 'ml-3' : ''
         return onSelect ? (
-          <li key={episode.id} className={gap}>
+          <li key={episode.id} className={`relative ${gap}`}>
             <button
               type="button"
               title={title}
@@ -105,6 +109,7 @@ export function EpisodeGrid({
             >
               {content}
             </button>
+            {selected === episode.number && menu}
           </li>
         ) : (
           <li key={episode.id} title={title} aria-label={label} className={`${square} ${gap}`}>

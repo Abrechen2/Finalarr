@@ -149,8 +149,8 @@
     "tvdbMissing": "Sonarr kennt diese Staffel noch nicht.",
     "disputed": "Sonarr listet {{sonarr}} Folgen, AniList nennt {{anilist}}. „Komplett“ wartet auf die größere Zahl, bis du sie über ⋯ festlegst.",
     "notFollowed": "Du folgst dieser Serie nicht. Folge ihr, damit Finalarr ihre Folgen abruft und Meldungen verschickt.",
-    "menu": "Einstellungen für {{title}}",
-    "disputedExternal": "Sonarr listet {{sonarr}} Folgen, {{source}} nennt {{other}}. „Komplett“ wartet auf die größere Zahl, bis du sie über ⋯ festlegst."
+    "disputedExternal": "Sonarr listet {{sonarr}} Folgen, {{source}} nennt {{other}}. „Komplett“ wartet auf die größere Zahl, bis du sie über ⋯ festlegst.",
+    "countButton": "{{title}}: {{have}} von {{expected}} Folgen – woher die Zahl kommt"
   },
   "episode": {
     "file": "vorhanden",
@@ -587,7 +587,7 @@
     "undo": "Korrektur zurücknehmen",
     "close": "Schließen",
     "corrected": "manuell korrigiert",
-    "correctHint": "Tipp: Auf eine Folge klicken, um den Gesehen-Stand zu korrigieren.",
+    "correctHint": "Auf eine Folge klicken, um sie einzeln zu korrigieren.",
     "complete": "Komplett gesehen",
     "completeDone": "Als komplett gesehen markiert.",
     "completeUndo": "Markierung aufheben",

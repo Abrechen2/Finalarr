@@ -148,8 +148,14 @@ test('count sources explain an unclear episode count', async () => {
   expect(screen.getByText('25')).toBeInTheDocument()
 })
 
-test('a clear count stays folded until opened', () => {
-  const calls = mockFetch({})
-  renderWithProviders(<CountSources season={{ ...season, disputed: false, expected: 3 }} />)
-  expect(calls).toHaveLength(0)
+test('the episode menu opens at the episode and closes with Escape or a click elsewhere', () => {
+  renderWithProviders(<WatchCorrector series={series} season={season} />)
+  expect(screen.getByRole('button', { name: 'Ganze Staffel gesehen' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /^S01E03/ }))
+  expect(screen.getByRole('group', { name: 'S01E03 korrigieren' })).toBeInTheDocument()
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(screen.queryByRole('group', { name: 'S01E03 korrigieren' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /^S01E03/ }))
+  fireEvent.mouseDown(document.body)
+  expect(screen.queryByRole('group', { name: 'S01E03 korrigieren' })).not.toBeInTheDocument()
 })
