@@ -2,6 +2,17 @@
 
 All notable changes to Finalarr are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow SemVer.
 
+## [1.0.1] – unreleased
+
+### Fixed
+- *Watched it all* marked aired episodes that were not on disk (Sonarr often has
+  placeholder dates for a coming season). It now counts up to the last episode on disk;
+  only a series with nothing on disk (watched elsewhere) counts what has aired.
+- Marking an episode as not watched inside a *Watched it all* mark had no visible effect;
+  the mark now ends before that episode.
+- Taking back a watched mark reported "not in its library" for episodes the media server
+  does not have; there is nothing to take back there.
+
 ## [1.0.0] – 2026-12-01
 
 The first stable release, with a stability promise: settings, environment variables and

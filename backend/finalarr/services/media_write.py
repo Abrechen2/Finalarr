@@ -55,6 +55,8 @@ def write_corrections(
     except (MediaError, SecretDecryptError) as error:
         log.warning("Writing watched state to %s failed: %s", user.server.name, error)
         return [f"{user.server.name}: {error}"]
+    if not watched:
+        return []  # nothing to take back on the server for an episode it does not have
     return [
         f"{user.server.name}: S{season:02d}E{episode:02d} not in its library"
         for season, episode in missing

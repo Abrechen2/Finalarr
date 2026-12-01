@@ -231,6 +231,12 @@ def correct_watched(
     user = s.get(m.MediaUser, user_id)
     if user is None or not user.selected:
         raise LookupError("user")
+    series = s.get(m.Series, series_id)
+    if watched is False and episodes and series is not None and series.watched_through is not None:
+        # "Not watched" inside the watched-it-all mark: the mark now ends before it.
+        earliest = min(season * EPISODE_ORDER + episode for season, episode in episodes)
+        if earliest <= series.watched_through:
+            series.watched_through = earliest - 1
     for season, episode in episodes:
         key = {
             "user_id": user_id,
@@ -255,8 +261,10 @@ def correct_watched(
 
 
 def mark_complete(s: Session, series: m.Series, complete: bool, today: date) -> None:
-    """Mark a series as watched in full, up to its last regular episode that has aired or
-    is on disk; without an episode list (not followed), up to the end of its last season.
+    """Mark a series as watched in full, up to its last regular episode on disk. A series
+    with nothing on disk (watched elsewhere) counts up to its last aired episode; without
+    an episode list (not followed), up to the end of its last season. Air dates alone do
+    not count when files exist: Sonarr often has placeholder dates for a coming season.
     ``complete=False`` takes the mark back."""
     if not complete:
         series.watched_through = None
@@ -269,9 +277,9 @@ def mark_complete(s: Session, series: m.Series, complete: bool, today: date) -> 
         .join(m.Season)
         .where(m.Season.series_id == series.id, m.Season.number > 0)
     )
-    position, _ = s.execute(
-        regular.where(or_(m.Episode.has_file.is_(True), m.Episode.air_date_utc < end_of_today))
-    ).one()
+    position, _ = s.execute(regular.where(m.Episode.has_file.is_(True))).one()
+    if position is None:
+        position, _ = s.execute(regular.where(m.Episode.air_date_utc < end_of_today)).one()
     if position is None:
         # Only episodes still to come: everything before the first one is watched.
         _, first = s.execute(regular).one()

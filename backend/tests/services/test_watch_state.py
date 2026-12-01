@@ -241,3 +241,58 @@ def test_marking_a_season_of_future_episodes_does_not_skip_them(db):
         s.commit()
         state = series_watch(s, future)
     assert (state["complete"], state["next_unwatched"]) == (False, {"season": 1, "episode": 1})
+
+
+def _aired_not_downloaded_series(s):
+    from datetime import UTC, datetime
+
+    instance = s.scalar(select(m.SonarrInstance))
+    series = m.Series(instance=instance, sonarr_id=8, title="Detective", followed=True)
+    one = m.Season(number=1)
+    one.episodes += [m.Episode(sonarr_episode_id=80 + i, number=i, has_file=True) for i in (1, 2)]
+    two = m.Season(number=2)
+    two.episodes += [
+        m.Episode(
+            sonarr_episode_id=90 + i,
+            number=i,
+            air_date_utc=datetime(2026, 10, i, tzinfo=UTC),  # aired per Sonarr, no file
+        )
+        for i in (1, 2, 3)
+    ]
+    series.seasons += [one, two]
+    s.add(series)
+    s.flush()
+    return series
+
+
+def test_watched_it_all_stops_at_the_last_episode_on_disk(db):
+    from finalarr.services.watch_state import mark_complete
+
+    with db.session() as s:
+        series = _aired_not_downloaded_series(s)
+        mark_complete(s, series, True, date(2026, 11, 20))
+        assert series.watched_through == 100_002  # S01E02, not the aired S02E03
+
+
+def test_watched_it_all_without_any_file_uses_what_aired(db):
+    from finalarr.services.watch_state import mark_complete
+
+    with db.session() as s:
+        series = _aired_not_downloaded_series(s)
+        for episode in series.seasons[0].episodes:
+            episode.has_file = False
+        mark_complete(s, series, True, date(2026, 11, 20))
+        assert series.watched_through == 200_003  # watched elsewhere: everything aired
+
+
+def test_marking_an_episode_unwatched_shortens_the_mark(db):
+    from finalarr.services.watch_state import correct_watched, mark_complete
+
+    with db.session() as s:
+        series = _aired_not_downloaded_series(s)
+        for episode in series.seasons[0].episodes:
+            episode.has_file = False
+        mark_complete(s, series, True, date(2026, 11, 20))
+        user = s.scalar(select(m.MediaUser).where(m.MediaUser.name == "Dennis"))
+        correct_watched(s, series.id, user.id, [(2, 2), (2, 3)], False, date(2026, 11, 21))
+        assert series.watched_through == 200_001  # ends before S02E02 now

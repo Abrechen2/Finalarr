@@ -111,3 +111,16 @@ def test_problems_are_reported_per_server(db):
         )
     assert failing == ["Emby: Emby cannot be reached"]
     assert lacking == ["Emby: S01E02 not in its library"]
+
+
+def test_taking_back_an_episode_the_server_lacks_is_not_a_problem(db):
+    with db.session() as s:
+        lacking = write_corrections(
+            s,
+            series(s),
+            user(s, "Dennis").id,
+            [(2, 8)],
+            False,
+            lambda server: FakeClient([], lacks=True),
+        )
+    assert lacking == []
