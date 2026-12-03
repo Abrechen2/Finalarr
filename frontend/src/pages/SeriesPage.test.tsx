@@ -310,3 +310,16 @@ test('a card shows what comes next and how far it was watched, on one title line
   expect(screen.getByText('Läuft · 7/12')).toBeInTheDocument()
   expect(screen.getByText('3 ungesehen')).toBeInTheDocument()
 })
+
+test('the per-series specials switch is hidden while specials are off globally', async () => {
+  mockFetch({
+    'GET /api/v1/series/1': { body: detail },
+    'GET /api/v1/settings': { body: { specials_enabled: false } },
+  })
+  renderDetail()
+  await screen.findByRole('heading', { name: 'Slime' })
+  expect(await screen.findByLabelText('Nicht überwachte Folgen ignorieren')).toBeInTheDocument()
+  await waitFor(() =>
+    expect(screen.queryByLabelText('Specials (Staffel 0) einbeziehen')).not.toBeInTheDocument(),
+  )
+})

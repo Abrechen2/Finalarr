@@ -164,3 +164,20 @@ def test_postponed_episodes_are_marked(db):
     assert "SUMMARY:Slime S03E04 – Finale – verschoben (vorher 24.11.)" in text
     english = render_ics([entry], language="en", public_url=None).decode()
     assert "postponed (was 24/11)" in english
+
+
+def test_specials_stay_out_of_the_calendar_when_switched_off(db):
+    from finalarr.services.settings_store import save_settings
+
+    with db.session() as s:
+        series = s.query(m.Series).filter_by(title="Slime").one()
+        series.include_specials = True
+        specials = m.Season(number=0)
+        specials.episodes.append(ep(1, 5))
+        series.seasons.append(specials)
+        s.commit()
+    assert ("Slime", 0, 1, "premiere") in labels(entries(db, scope="all"))
+    with db.session() as s:
+        save_settings(s, {"specials_enabled": False})
+        s.commit()
+    assert all(season != 0 for _, season, _, _ in labels(entries(db, scope="all")))

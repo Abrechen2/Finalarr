@@ -1,4 +1,5 @@
 import { ArrowLeft, ChevronDown, ExternalLink } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useParams } from 'react-router'
@@ -17,7 +18,7 @@ import { WatchCorrector } from '../components/WatchCorrector'
 import { FollowToggle } from '../components/FollowToggle'
 import { Poster } from '../components/Poster'
 import { StateBadge } from '../components/StateBadge'
-import { errorKey } from '../lib/api'
+import { apiFetch, errorKey } from '../lib/api'
 import { useScrollToTop } from '../lib/scroll'
 import { useSeriesDetail, useSeriesPatch } from '../lib/series'
 import type { SeasonDetail, SeriesDetail, SeriesDetails } from '../lib/types'
@@ -117,6 +118,11 @@ export function SeriesDetailPage() {
   const id = Number(useParams().id)
   const detail = useSeriesDetail(id)
   const patch = useSeriesPatch()
+  const settings = useQuery({
+    queryKey: ['settings'],
+    queryFn: () => apiFetch<{ specials_enabled?: boolean }>('/api/v1/settings'),
+  })
+  const specialsEnabled = settings.data?.specials_enabled !== false
   // Back to the list as it was: same filters (from the link) and, there, same position.
   const from = (useLocation().state as { from?: string } | null)?.from
   const backTo = from?.startsWith('/series') ? from : '/series'
@@ -190,12 +196,14 @@ export function SeriesDetailPage() {
           {series.followed && (
             <fieldset>
               <legend className="text-xs text-muted">{t('rules.series')}</legend>
-              <Toggle
-                label={t('rules.includeSpecials')}
-                checked={series.include_specials}
-                disabled={patch.isPending}
-                onChange={(include_specials) => patch.mutate({ id: series.id, include_specials })}
-              />
+              {specialsEnabled && (
+                <Toggle
+                  label={t('rules.includeSpecials')}
+                  checked={series.include_specials}
+                  disabled={patch.isPending}
+                  onChange={(include_specials) => patch.mutate({ id: series.id, include_specials })}
+                />
+              )}
               <Toggle
                 label={t('rules.respectMonitoring')}
                 checked={series.respect_monitoring}

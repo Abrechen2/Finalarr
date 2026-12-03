@@ -98,7 +98,7 @@ def season_summary(series: Series, season: Season) -> dict[str, Any]:
     }
 
 
-def series_summary(series: Series) -> dict[str, Any]:
+def series_summary(series: Series, specials: bool = True) -> dict[str, Any]:
     return {
         "id": series.id,
         "instance_id": series.instance_id,
@@ -116,7 +116,7 @@ def series_summary(series: Series) -> dict[str, Any]:
         "anilist_id": series.anilist_id,
         "anilist_resolution": series.anilist_resolution,
         "tags": json.loads(series.tags_json or "[]"),
-        "seasons": [season_summary(series, s) for s in series.seasons],
+        "seasons": [season_summary(series, s) for s in series.seasons if specials or s.number > 0],
     }
 
 
@@ -152,10 +152,11 @@ def _anilist_by_season(series: Series) -> dict[int, tuple[list[int], bool]]:
 
 
 def series_detail(series: Series) -> dict[str, Any]:
-    body = series_summary(series)
+    session = object_session(series)
+    specials = session is None or bool(load_settings(session)["specials_enabled"])
+    body = series_summary(series, specials)
     anilist = _anilist_by_season(series)
     body["sonarr_url"] = f"{series.instance.url}/series/{series.title_slug}"
-    session = object_session(series)
     if session is not None:
         body["waiting"] = waiting_state(session, series, datetime.now(UTC))
         body["watch"] = series_watch(session, series)
@@ -192,6 +193,7 @@ def series_detail(series: Series) -> dict[str, Any]:
             ],
         }
         for season in series.seasons
+        if specials or season.number > 0
     ]
     return body
 
@@ -257,11 +259,12 @@ def list_series() -> ResponseReturnValue:
         page = rows[:limit]
         watched = watched_counts(s, [r.id for r in page])
         now = datetime.now(UTC)
+        specials = bool(load_settings(s)["specials_enabled"])
         # Watch state of every started series (a handful of grouped queries).
         states = {row["series_id"]: row for row in tracker_series(s, None, now.date())}
         return {
             "items": [
-                series_summary(r)
+                series_summary(r, specials)
                 | {
                     "watched": watched.get(r.id, 0),
                     "waiting": waiting_state(s, r, now),

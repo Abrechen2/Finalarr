@@ -235,7 +235,9 @@
     "followNewSeries": "Follow new series from Sonarr automatically",
     "followNewSeriesHint": "Episodes already there when a series is added are not reported. Unfollow the ones you do not want one by one.",
     "sonarrMonitorNewSeasons": "Monitor new seasons of followed series in Sonarr",
-    "sonarrMonitorNewSeasonsHint": "Finalarr then writes to Sonarr: when Sonarr lists a new season of a followed series that it does not monitor, Finalarr monitors the series and that season – older seasons stay as they are – and searches right away if episodes already aired. You get a message about it."
+    "sonarrMonitorNewSeasonsHint": "Finalarr then writes to Sonarr: when Sonarr lists a new season of a followed series that it does not monitor, Finalarr monitors the series and that season – older seasons stay as they are – and searches right away if episodes already aired. You get a message about it.",
+    "specialsEnabled": "Show specials (season 0) at all",
+    "specialsEnabledHint": "Off: specials disappear from lists, the calendar and messages. Nothing is deleted; switching it on brings them back."
   },
   "anilist": {
     "badge": "AniList",

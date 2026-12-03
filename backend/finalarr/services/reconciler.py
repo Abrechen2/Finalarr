@@ -262,7 +262,9 @@ class Reconciler:
             )
             if series is None:
                 return
-            policy = policy_from(load_settings(s))
+            values = load_settings(s)
+            policy = policy_from(values)
+            specials = bool(values["specials_enabled"])
             by_season: dict[int, list[SonarrEpisode]] = {}
             for episode in episodes:
                 by_season.setdefault(episode.season_number, []).append(episode)
@@ -278,7 +280,7 @@ class Reconciler:
                 if initialized:
                     recorded = (record_delay(s, series, season, *delay) for delay in delays)
                     created += [event for event in recorded if event is not None]
-                created += self._evaluate(s, series, season, policy, now, initialized)
+                created += self._evaluate(s, series, season, policy, now, initialized, specials)
             if created and self._on_events:
                 self._on_events(s, created)
             s.commit()
@@ -291,9 +293,10 @@ class Reconciler:
         policy: Policy,
         now: datetime,
         initialized: bool,
+        specials: bool = True,
     ) -> list[m.Event]:
         memory = season_memory(season, initialized)
-        result = evaluate(season_input(series, season), memory, now, policy)
+        result = evaluate(season_input(series, season, specials), memory, now, policy)
         _store_result(season, result, now)
         return record_events(s, series, season, result)
 
@@ -314,7 +317,7 @@ def season_memory(season: m.Season, initialized: bool) -> SeasonMemory:
     return replace(SeasonMemory.initial(), initialized=initialized)
 
 
-def season_input(series: m.Series, season: m.Season) -> SeasonInput:
+def season_input(series: m.Series, season: m.Season, specials: bool = True) -> SeasonInput:
     return SeasonInput(
         instance_id=series.instance_id,
         series_id=series.sonarr_id,
@@ -333,7 +336,7 @@ def season_input(series: m.Series, season: m.Season) -> SeasonInput:
         expected_override=season.expected_override,
         anilist_count=season.anilist_count,
         external_count=season.external_count,
-        include_specials=series.include_specials,
+        include_specials=series.include_specials and specials,
         respect_monitoring=series.respect_monitoring,
         anilist_start=season.anilist_start,
         parts=tuple(

@@ -16,6 +16,8 @@ DEFAULTS: dict[str, Any] = {
     "renotify_after_file_loss": False,
     "stable_runs": 2,
     "include_specials_default": False,
+    # Specials (season 0) anywhere in Finalarr: lists, calendar, messages. Off hides them all.
+    "specials_enabled": True,
     "respect_monitoring_default": True,
     "reconcile_interval_minutes": 30,
     "news_feeds": True,

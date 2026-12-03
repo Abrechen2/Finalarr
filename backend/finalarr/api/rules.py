@@ -32,6 +32,7 @@ class SettingsPatch(BaseModel):
     renotify_on_growth: StrictBool | None = None
     renotify_after_file_loss: StrictBool | None = None
     include_specials_default: StrictBool | None = None
+    specials_enabled: StrictBool | None = None
     respect_monitoring_default: StrictBool | None = None
     stable_runs: int | None = Field(default=None, ge=1, le=10)
     reconcile_interval_minutes: int | None = Field(default=None, ge=5, le=1440)

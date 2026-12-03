@@ -235,7 +235,9 @@
     "followNewSeries": "Neuen Serien aus Sonarr automatisch folgen",
     "followNewSeriesHint": "Für Folgen, die beim Hinzufügen schon da sind, kommt keine Meldung. Wem du nicht folgen willst, entfolgst du einzeln.",
     "sonarrMonitorNewSeasons": "Neue Staffeln gefolgter Serien in Sonarr überwachen",
-    "sonarrMonitorNewSeasonsHint": "Finalarr schreibt dann in Sonarr: Listet Sonarr bei einer gefolgten Serie eine neue Staffel, die es nicht überwacht, schaltet Finalarr Serie und diese Staffel auf überwacht – alte Staffeln bleiben, wie sie sind – und sucht sofort, wenn schon Folgen ausgestrahlt sind. Du bekommst dazu eine Meldung."
+    "sonarrMonitorNewSeasonsHint": "Finalarr schreibt dann in Sonarr: Listet Sonarr bei einer gefolgten Serie eine neue Staffel, die es nicht überwacht, schaltet Finalarr Serie und diese Staffel auf überwacht – alte Staffeln bleiben, wie sie sind – und sucht sofort, wenn schon Folgen ausgestrahlt sind. Du bekommst dazu eine Meldung.",
+    "specialsEnabled": "Specials (Staffel 0) überhaupt anzeigen",
+    "specialsEnabledHint": "Aus: Specials verschwinden aus Listen, Kalender und Meldungen. Nichts wird gelöscht; einschalten bringt sie zurück."
   },
   "anilist": {
     "badge": "AniList",

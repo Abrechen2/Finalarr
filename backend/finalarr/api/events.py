@@ -113,11 +113,12 @@ def evaluate_season(season_id: int) -> ResponseReturnValue:
             if nudge:
                 nudge()
             return {"queued": True}, 202
+        values = load_settings(s)
         result = evaluate(
-            season_input(series, season),
+            season_input(series, season, bool(values["specials_enabled"])),
             season_memory(season, series_initialized(series)),
             utcnow(),
-            policy_from(load_settings(s)),
+            policy_from(values),
         )
         s.rollback()
         return {

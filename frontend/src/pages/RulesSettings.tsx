@@ -4,6 +4,7 @@ import { Toggle } from '../components/Toggle'
 import { apiFetch, errorKey } from '../lib/api'
 
 export interface GlobalRules {
+  specials_enabled: boolean
   follow_new_series: boolean
   sonarr_monitor_new_seasons: boolean
   renotify_on_growth: boolean
@@ -26,6 +27,7 @@ const TOGGLES = [
   ['sonarr_monitor_new_seasons', 'sonarrMonitorNewSeasons', true],
   ['renotify_on_growth', 'renotifyOnGrowth', true],
   ['renotify_after_file_loss', 'renotifyAfterFileLoss', true],
+  ['specials_enabled', 'specialsEnabled', true],
   ['include_specials_default', 'includeSpecialsDefault', false],
   ['respect_monitoring_default', 'respectMonitoringDefault', false],
   ['news_feeds', 'newsFeeds', true],

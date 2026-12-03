@@ -397,3 +397,24 @@ def test_list_items_say_what_comes_next_and_how_far_it_was_watched(api, app, lib
     api.patch(f"/api/v1/series/{library['slime']}", json={"watched_complete": True})
     items = {i["title"]: i for i in api.get("/api/v1/series").get_json()["items"]}
     assert items["Slime"]["watch_state"] == "finished"
+
+
+def test_specials_disappear_everywhere_when_switched_off(api, app, library):
+    sid = library["slime"]
+    with app.extensions["finalarr.db"].session() as s:
+        slime = s.get(m.Series, sid)
+        specials = m.Season(number=0)
+        specials.episodes.append(m.Episode(sonarr_episode_id=900, number=1, has_file=True))
+        slime.seasons.append(specials)
+        s.commit()
+
+    def numbers():
+        detail = api.get(f"/api/v1/series/{sid}").get_json()
+        listed = next(i for i in api.get("/api/v1/series").get_json()["items"] if i["id"] == sid)
+        return [x["number"] for x in detail["seasons"]], [x["number"] for x in listed["seasons"]]
+
+    assert 0 in numbers()[0] and 0 in numbers()[1]  # on by default
+    api.patch("/api/v1/settings", json={"specials_enabled": False})
+    assert 0 not in numbers()[0] and 0 not in numbers()[1]
+    api.patch("/api/v1/settings", json={"specials_enabled": True})
+    assert 0 in numbers()[0]

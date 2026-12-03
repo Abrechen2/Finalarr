@@ -19,6 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from finalarr.db import models as m
+from finalarr.services.settings_store import load_settings
 
 Scope = Literal["finales", "milestones", "all"]
 Kind = Literal["episode", "premiere", "finale", "announcement"]
@@ -79,6 +80,7 @@ def _episode_entries(
 ) -> list[CalendarEntry]:
     lower = datetime.combine(start, time.min, UTC)
     upper = datetime.combine(end, time.max, UTC)
+    specials = bool(load_settings(s)["specials_enabled"])
     series_rows = s.scalars(
         select(m.Series)
         .where(m.Series.followed.is_(True), m.Series.calendar.is_(True))
@@ -87,7 +89,7 @@ def _episode_entries(
     found = []
     for series in series_rows:
         for season in series.seasons:
-            if season.number == 0 and not series.include_specials:
+            if season.number == 0 and not (series.include_specials and specials):
                 continue
             for episode in season.episodes:
                 if episode.air_date_utc is None:
