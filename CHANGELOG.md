@@ -2,7 +2,7 @@
 
 All notable changes to Finalarr are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow SemVer.
 
-## [1.0.1] – unreleased
+## [1.0.1] – 2026-12-03
 
 ### Added
 - **Specials switch** (Rules): *Show specials (season 0) at all*. Off hides season 0 from
