@@ -184,3 +184,12 @@ def test_without_tmdb_or_media_server_sonarr_answers(env):
         info = episode_info(s, season(s), "de", sources(env, None))
     assert info["episodes"][0]["source"] == "sonarr"
     assert "tmdb" not in info["links"]
+
+
+def test_placeholder_titles_are_not_titles(env):
+    with env.session() as s:
+        for episode in season(s).episodes:
+            episode.title = "TBA"
+        s.commit()
+        info = episode_info(s, season(s), "de", sources(env, FakeTmdb([])))
+    assert info["episodes"][2]["title"] == ""  # nobody knows, and "TBA" is not a title

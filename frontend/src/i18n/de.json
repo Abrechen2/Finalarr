@@ -742,7 +742,7 @@
     "title_one": "Folge im Detail",
     "title_other": "Folgen im Detail ({{count}})",
     "loading": "Lädt …",
-    "untitled": "Ohne Titel",
+    "untitled": "Titel noch unbekannt",
     "noText": "Keine Beschreibung bekannt.",
     "airs": "läuft {{when}}",
     "runtime": "{{count}} Min.",

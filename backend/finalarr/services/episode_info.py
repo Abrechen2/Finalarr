@@ -97,12 +97,20 @@ def _media(sources: EpisodeSources, s: Session, series: m.Series, season: int) -
     return {r["number"]: r for r in rows if r["season"] == season}
 
 
+# What TheTVDB writes for a title nobody has announced yet.
+PLACEHOLDERS = frozenset({"tba", "tbd", "n/a"})
+
+
 def _first(candidates: list[tuple[str, Row]], field: str) -> tuple[str, str] | None:
     for name, row in candidates:
         value = str(row.get(field) or "").strip()
-        if value:
+        if value and not (field == "title" and value.lower() in PLACEHOLDERS):
             return name, value
     return None
+
+
+def _real_title(title: str) -> str:
+    return "" if title.strip().lower() in PLACEHOLDERS else title
 
 
 def episode_info(
@@ -141,7 +149,7 @@ def episode_info(
         episodes.append(
             {
                 "number": episode.number,
-                "title": title[1] if title else episode.title,
+                "title": title[1] if title else _real_title(episode.title),
                 "overview": text[1] if text else "",
                 "air_date": (aired if aired.tzinfo else aired.replace(tzinfo=UTC)).isoformat()
                 if aired

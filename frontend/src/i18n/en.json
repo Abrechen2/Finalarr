@@ -742,7 +742,7 @@
     "title_one": "Episode details",
     "title_other": "Episode details ({{count}})",
     "loading": "Loading …",
-    "untitled": "Untitled",
+    "untitled": "Title not known yet",
     "noText": "No description known.",
     "airs": "airs {{when}}",
     "runtime": "{{count}} min",

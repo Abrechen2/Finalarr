@@ -79,7 +79,7 @@ test('lists the episodes in the interface language with their state and a descri
   expect(screen.getByText('nur auf Englisch verfügbar')).toBeInTheDocument()
   expect(screen.getByText('English text.')).toBeInTheDocument()
   // Nobody knows episode 3: it still shows up, as the finale that has not aired.
-  expect(screen.getByText('Ohne Titel')).toBeInTheDocument()
+  expect(screen.getByText('Titel noch unbekannt')).toBeInTheDocument()
   expect(screen.getByText('Keine Beschreibung bekannt.')).toBeInTheDocument()
   expect(screen.getByText('Staffelfinale')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /Auf TMDB ansehen/ })).toHaveAttribute(

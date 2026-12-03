@@ -162,7 +162,8 @@ export function DashboardPage() {
                 <div className="min-w-0">
                   <Link
                     to={`/series/${c.series_id}`}
-                    className="text-sm font-medium hover:text-accent"
+                    title={c.title}
+                    className="block truncate text-sm font-medium hover:text-accent"
                   >
                     {c.title}
                   </Link>
