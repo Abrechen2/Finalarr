@@ -14,6 +14,7 @@ import { WatchPanel } from '../components/WatchPanel'
 import { SeasonOverride } from '../components/SeasonOverride'
 import { Toggle } from '../components/Toggle'
 import { CountSources } from '../components/CountSources'
+import { EpisodeList } from '../components/EpisodeList'
 import { WatchCorrector } from '../components/WatchCorrector'
 import { FollowToggle } from '../components/FollowToggle'
 import { Poster } from '../components/Poster'
@@ -35,10 +36,8 @@ function SeasonSection({ series, season }: { series: SeriesDetail; season: Seaso
   const { t, i18n } = useTranslation()
   const title = season.number === 0 ? t('season.specials') : t('season.title', { n: season.number })
   // Where the count comes from, setting it by hand and "check now": behind the count,
-  // open straight away when the count is unclear.
-  const [countOpen, setCountOpen] = useState(
-    season.number > 0 && (season.disputed || season.expected === null),
-  )
+  // closed like everything else until asked for.
+  const [countOpen, setCountOpen] = useState(false)
   const panel = `season-count-${season.id}`
   return (
     <section className="rounded-card border border-line bg-surface p-4">
@@ -105,6 +104,7 @@ function SeasonSection({ series, season }: { series: SeriesDetail; season: Seaso
         </div>
       )}
       {season.episodes.length > 0 && <WatchCorrector series={series} season={season} />}
+      {season.episodes.length > 0 && <EpisodeList season={season} />}
       <SeasonParts seriesId={series.id} season={season} />
       {series.followed && series.series_type === 'anime' && season.number > 0 && (
         <AnilistPicker seriesId={series.id} seriesTitle={series.title} season={season} />

@@ -37,7 +37,46 @@ export interface Dashboard {
     poster_url: string | null
     unwatched: number
     next: { season: number; episode: number } | null
+    /** The next season finale ahead of where you are watching. */
+    finale?: { season: number; episode: number; air_date: string | null; on_disk: boolean } | null
   }[]
+}
+
+/** First line of a "keep watching" card: when the next finale is, so it is clear whether
+ *  it is worth starting now or the last episode is still weeks away. */
+function FinaleLine({
+  finale,
+  language,
+}: {
+  finale: NonNullable<Dashboard['continue_watching']>[number]['finale']
+  language: string
+}) {
+  const { t } = useTranslation()
+  if (!finale) return null
+  const values = { s: pad(finale.season), e: pad(finale.episode) }
+  const aired = finale.air_date ? new Date(finale.air_date) <= new Date() : false
+  let text: string
+  let tone = 'text-muted'
+  if (finale.on_disk) {
+    text = t('dashboard.finaleReady', values)
+    tone = 'text-gold'
+  } else if (!finale.air_date) {
+    text = t('dashboard.finaleOpen', values)
+  } else if (aired) {
+    text = t('dashboard.finaleAired', values)
+    tone = 'text-sky'
+  } else {
+    text = t('dashboard.finaleIn', { ...values, when: relativeTime(finale.air_date, language) })
+    tone = 'text-accent'
+  }
+  return (
+    <p
+      className={`text-xs font-medium ${tone}`}
+      title={finale.air_date ? formatDate(finale.air_date, language) : undefined}
+    >
+      {text}
+    </p>
+  )
 }
 
 function Column({
@@ -127,6 +166,7 @@ export function DashboardPage() {
                   >
                     {c.title}
                   </Link>
+                  <FinaleLine finale={c.finale} language={i18n.language} />
                   <p className="text-xs text-muted">
                     {t('dashboard.continueItem', {
                       count: c.unwatched,

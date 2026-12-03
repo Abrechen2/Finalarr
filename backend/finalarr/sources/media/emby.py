@@ -161,6 +161,36 @@ class EmbyClient:
     def _episodes(self, path: str, extra: dict[str, str], series_id: str) -> list[dict[str, Any]]:
         return self._pages(path, {**extra, "ParentId": series_id, "IncludeItemTypes": "Episode"})
 
+    def episode_texts(self, user_id: str, series_tvdb: int) -> list[dict[str, Any]]:
+        """Names and texts the server holds for a series' episodes (its NFO files or
+        online metadata, in the server's language); empty when it lacks the series."""
+        path, extra = self._items_route(user_id)
+        series_id = self._find_series(path, extra, series_tvdb)
+        if series_id is None:
+            return []
+        rows = self._pages(
+            path,
+            {
+                **extra,
+                "ParentId": series_id,
+                "IncludeItemTypes": "Episode",
+                "Fields": "Overview,RunTimeTicks",
+            },
+        )
+        return [
+            {
+                "season": e["ParentIndexNumber"],
+                "number": e["IndexNumber"],
+                "title": str(e.get("Name") or "").strip(),
+                "overview": str(e.get("Overview") or "").strip(),
+                "runtime": round(int(e["RunTimeTicks"]) / 600_000_000)
+                if e.get("RunTimeTicks")
+                else None,
+            }
+            for e in rows
+            if isinstance(e.get("ParentIndexNumber"), int) and isinstance(e.get("IndexNumber"), int)
+        ]
+
     def _played_route(self, user_id: str, item_id: str) -> tuple[str, dict[str, str]]:
         return f"/Users/{user_id}/PlayedItems/{item_id}", {}
 

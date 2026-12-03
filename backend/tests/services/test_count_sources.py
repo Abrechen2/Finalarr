@@ -71,6 +71,8 @@ def media(media_id, episodes, status):
             "title": {"english": f"Mushoku S2 P{media_id - 9}"},
             "episodes": episodes,
             "status": status,
+            "format": "TV",
+            "startDate": {"year": 2026, "month": 10, "day": 4},
         }
     )
 
@@ -112,12 +114,15 @@ def test_every_source_with_its_number_and_the_decision(db):
     }
     assert by["sonarr"]["url"] == "http://sonarr:8989/series/mushoku"
     assert by["anilist"]["count"] == 24
+    assert by["anilist"]["url"] == "https://anilist.co/anime/10"  # first entry, as a way in
     assert by["anilist"]["entries"] == [
         {
             "id": 10,
             "title": "Mushoku S2 P1",
             "episodes": 12,
             "status": "FINISHED",
+            "format": "TV",
+            "start": "2026-10-04",
             "url": "https://anilist.co/anime/10",
         },
         {
@@ -125,6 +130,8 @@ def test_every_source_with_its_number_and_the_decision(db):
             "title": "Mushoku S2 P2",
             "episodes": 12,
             "status": "NOT_YET_RELEASED",
+            "format": "TV",
+            "start": "2026-10-04",
             "url": "https://anilist.co/anime/11",
         },
     ]
@@ -152,6 +159,8 @@ def test_override_and_anilist_down(db):
             "title": None,
             "episodes": None,
             "status": None,
+            "format": None,
+            "start": None,
             "url": "https://anilist.co/anime/10",
         },
         {
@@ -159,6 +168,8 @@ def test_override_and_anilist_down(db):
             "title": None,
             "episodes": None,
             "status": None,
+            "format": None,
+            "start": None,
             "url": "https://anilist.co/anime/11",
         },
     ]

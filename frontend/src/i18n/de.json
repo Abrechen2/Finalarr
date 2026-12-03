@@ -39,7 +39,12 @@
     "continue": "Weiterschauen",
     "noContinue": "Nichts Ungesehenes in angefangenen Serien.",
     "continueItem_one": "{{count}} ungesehen · als Nächstes {{next}}",
-    "continueItem_other": "{{count}} ungesehen · als Nächstes {{next}}"
+    "continueItem_other": "{{count}} ungesehen · als Nächstes {{next}}",
+    "finaleReady": "Finale S{{s}}E{{e}} liegt schon bereit",
+    "finaleIn": "Finale S{{s}}E{{e}} {{when}}",
+    "finaleAired": "Finale S{{s}}E{{e}} ist ausgestrahlt, noch nicht in der Bibliothek",
+    "finaleOpen": "Finale S{{s}}E{{e}}: Termin offen",
+    "finaleDate": "am {{date}}"
   },
   "series": {
     "title": "Serien",
@@ -597,13 +602,10 @@
   },
   "count": {
     "title": "Woher kommt die Folgenzahl?",
-    "decision": "Finalarr rechnet mit {{n}} Folgen (Quelle: {{source}}).",
-    "decisionUnknown": "Finalarr kennt die Folgenzahl noch nicht und wartet mit „komplett“.",
-    "disputedHint": "Die Quellen nennen verschiedene Zahlen. „Komplett“ wartet auf die größere Zahl, bis du über ⋯ an der Staffel eine festlegst.",
+    "decision": "Finalarr rechnet mit {{n}} Folgen.",
+    "decisionUnknown": "Finalarr kennt die Folgenzahl noch nicht.",
+    "disputedHint": "Die Quellen sind sich nicht einig. „Komplett“ wartet auf die größere Zahl, bis du unten selbst eine festlegst.",
     "checked": "Zuletzt geprüft: {{time}}",
-    "source": "Quelle",
-    "episodes": "Folgen",
-    "note": "Hinweis",
     "names": {
       "sonarr": "Sonarr",
       "anilist": "AniList",
@@ -612,9 +614,7 @@
       "trakt": "Trakt",
       "override": "Von dir festgelegt"
     },
-    "sonarrDetail": "{{listed}} gelistet, {{aired}} ausgestrahlt, {{on_disk}} vorhanden",
     "sonarrFinale": "Finale: Folge {{n}}",
-    "anilistEntry": "{{title}}: {{episodes}} Folgen ({{status}})",
     "anilistEntryUnknown": "Eintrag {{id}}",
     "part": "Teil {{index}}: Folge {{from}}–{{to}}",
     "status": {
@@ -625,7 +625,31 @@
       "HIATUS": "pausiert"
     },
     "unknownCount": "?",
-    "unmonitored": "{{count}} davon nicht überwacht, sie zählen nicht mit"
+    "unmonitored": "{{count}} davon nicht überwacht, sie zählen nicht mit",
+    "decisionSource": "Maßgeblich ist {{source}}.",
+    "decisionUnknownHint": "Solange das so ist, meldet es keine komplette Staffel. Du kannst unten selbst eine Zahl festlegen.",
+    "used": "Hiermit rechnet Finalarr",
+    "episodesUnit": "Folgen",
+    "episodesOf_one": "{{count}} Folge",
+    "episodesOf_other": "{{count}} Folgen",
+    "aired_one": "{{count}} schon ausgestrahlt",
+    "aired_other": "{{count}} schon ausgestrahlt",
+    "onDisk_one": "{{count}} auf der Platte",
+    "onDisk_other": "{{count}} auf der Platte",
+    "counted_one": "Finalarr zählt davon {{count}}.",
+    "counted_other": "Finalarr zählt davon {{count}}.",
+    "unmonitored_one": "{{count}} Folge ist in Sonarr nicht überwacht und zählt nicht mit, solange „Nicht überwachte Folgen ignorieren“ an ist.",
+    "unmonitored_other": "{{count}} Folgen sind in Sonarr nicht überwacht und zählen nicht mit, solange „Nicht überwachte Folgen ignorieren“ an ist.",
+    "openOn": "Auf {{name}} ansehen",
+    "startsOn": "ab {{date}}",
+    "about": {
+      "sonarr": "Was in deiner Bibliothek für diese Staffel gelistet ist.",
+      "anilist": "Anime-Datenbank; kennt geteilte Staffeln und Fortsetzungen.",
+      "tvmaze": "Serien-Datenbank, vor allem für Realserien.",
+      "tmdb": "Film- und Serien-Datenbank (The Movie Database).",
+      "trakt": "Serien-Datenbank mit Zuschauer-Pflege.",
+      "override": "Die Zahl, die du selbst festgelegt hast; sie geht allem anderen vor."
+    }
   },
   "tracker": {
     "title": "Gesehen",
@@ -713,5 +737,22 @@
     },
     "nextLabel": "Als Nächstes",
     "watchLabel": "Gesehen"
+  },
+  "episodes": {
+    "title_one": "Folge im Detail",
+    "title_other": "Folgen im Detail ({{count}})",
+    "loading": "Lädt …",
+    "untitled": "Ohne Titel",
+    "noText": "Keine Beschreibung bekannt.",
+    "airs": "läuft {{when}}",
+    "runtime": "{{count}} Min.",
+    "fallback": "nur auf Englisch verfügbar",
+    "openTmdb": "Auf TMDB ansehen",
+    "errors": "Nicht alle Quellen waren erreichbar: {{names}}.",
+    "source": {
+      "tmdb": "Quelle: TMDB",
+      "media": "Quelle: Medienserver",
+      "sonarr": "Quelle: Sonarr"
+    }
   }
 }

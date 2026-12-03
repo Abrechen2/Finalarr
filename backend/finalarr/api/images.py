@@ -10,15 +10,15 @@ from __future__ import annotations
 
 import time
 from pathlib import Path
-from typing import Any
 
 from flask import Blueprint, Response, current_app, request
 from flask.typing import ResponseReturnValue
 
-from finalarr.api.common import ApiProblem, database, not_found, secrets
-from finalarr.db.models import Series, SonarrInstance
+from finalarr.api.clients import sonarr_client
+from finalarr.api.common import ApiProblem, database, not_found
+from finalarr.db.models import Series
 from finalarr.services.images import image_path
-from finalarr.sources.sonarr import SonarrClient, SonarrError
+from finalarr.sources.sonarr import SonarrError
 
 bp = Blueprint("images", __name__, url_prefix="/api/v1/series")
 
@@ -31,13 +31,6 @@ FILES = {
     ("fanart", "sm"): "fanart.jpg",
     ("fanart", "lg"): "fanart.jpg",
 }
-
-
-def _client(instance: SonarrInstance) -> Any:
-    factory = current_app.extensions.get("finalarr.sonarr_client")
-    if factory is not None:
-        return factory(instance)
-    return SonarrClient(instance.url, secrets().decrypt(instance.api_key_enc))
 
 
 def _send(path: Path) -> Response:
@@ -66,7 +59,7 @@ def series_image(series_id: int, kind: str) -> ResponseReturnValue:
         if cached.is_file() and time.time() - cached.stat().st_mtime < FRESH_SECONDS:
             return _send(cached)
         try:
-            body, mimetype = _client(instance).media_cover(sonarr_id, name)
+            body, mimetype = sonarr_client(instance).media_cover(sonarr_id, name)
         except SonarrError as error:
             if cached.is_file():
                 return _send(cached)  # stale beats nothing while Sonarr is away

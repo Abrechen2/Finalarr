@@ -74,6 +74,27 @@ class TmdbClient:
             for s in body.get("seasons") or []
         ]
 
+    def season_episodes(self, tv_id: int, season: int, language: str) -> list[dict[str, Any]]:
+        """Titles and texts of one season in ``language`` ("de" or "en"). A name that is
+        only TMDB's "Episode 3" placeholder, or no text, means it is not translated."""
+        locale = {"de": "de-DE", "en": "en-US"}.get(language, language)
+        body = self._get(f"/tv/{tv_id}/season/{season}", {"language": locale})
+        rows = []
+        for e in body.get("episodes") or []:
+            name = str(e.get("name") or "").strip()
+            if re.fullmatch(r"(Episode|Folge) \d+", name):
+                name = ""
+            rows.append(
+                {
+                    "number": int(e["episode_number"]),
+                    "title": name,
+                    "overview": str(e.get("overview") or "").strip(),
+                    "runtime": e.get("runtime") or None,
+                    "air_date": e.get("air_date") or None,
+                }
+            )
+        return rows
+
     def extras(self, tv_id: int, country: str) -> TmdbExtras:
         body = self._get(f"/tv/{tv_id}", {"append_to_response": "videos,watch/providers"})
         videos = (body.get("videos") or {}).get("results") or []

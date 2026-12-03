@@ -39,7 +39,12 @@
     "continue": "Continue watching",
     "noContinue": "Nothing unwatched in series you started.",
     "continueItem_one": "{{count}} unwatched · next up {{next}}",
-    "continueItem_other": "{{count}} unwatched · next up {{next}}"
+    "continueItem_other": "{{count}} unwatched · next up {{next}}",
+    "finaleReady": "Finale S{{s}}E{{e}} is ready",
+    "finaleIn": "Finale S{{s}}E{{e}} {{when}}",
+    "finaleAired": "Finale S{{s}}E{{e}} has aired, not in the library yet",
+    "finaleOpen": "Finale S{{s}}E{{e}}: date still open",
+    "finaleDate": "on {{date}}"
   },
   "series": {
     "title": "Series",
@@ -597,13 +602,10 @@
   },
   "count": {
     "title": "Where does the episode count come from?",
-    "decision": "Finalarr expects {{n}} episodes (source: {{source}}).",
-    "decisionUnknown": "Finalarr does not know the episode count yet and holds back “complete”.",
-    "disputedHint": "The sources name different numbers. “Complete” waits for the larger one until you set one via ⋯ on the season.",
+    "decision": "Finalarr goes with {{n}} episodes.",
+    "decisionUnknown": "Finalarr does not know the episode count yet.",
+    "disputedHint": "The sources disagree. “Complete” waits for the larger number until you set one yourself below.",
     "checked": "Last checked: {{time}}",
-    "source": "Source",
-    "episodes": "Episodes",
-    "note": "Note",
     "names": {
       "sonarr": "Sonarr",
       "anilist": "AniList",
@@ -612,9 +614,7 @@
       "trakt": "Trakt",
       "override": "Set by you"
     },
-    "sonarrDetail": "{{listed}} listed, {{aired}} aired, {{on_disk}} on disk",
-    "sonarrFinale": "finale: episode {{n}}",
-    "anilistEntry": "{{title}}: {{episodes}} episodes ({{status}})",
+    "sonarrFinale": "Finale: episode {{n}}",
     "anilistEntryUnknown": "entry {{id}}",
     "part": "Part {{index}}: episodes {{from}}–{{to}}",
     "status": {
@@ -625,7 +625,31 @@
       "HIATUS": "on hiatus"
     },
     "unknownCount": "?",
-    "unmonitored": "{{count}} of them unmonitored, they do not count"
+    "unmonitored": "{{count}} of them unmonitored, they do not count",
+    "decisionSource": "Based on {{source}}.",
+    "decisionUnknownHint": "Until it does, it will not report a complete season. You can set a number yourself below.",
+    "used": "Finalarr uses this",
+    "episodesUnit": "episodes",
+    "episodesOf_one": "{{count}} episode",
+    "episodesOf_other": "{{count}} episodes",
+    "aired_one": "{{count}} already aired",
+    "aired_other": "{{count}} already aired",
+    "onDisk_one": "{{count}} on disk",
+    "onDisk_other": "{{count}} on disk",
+    "counted_one": "Finalarr counts {{count}} of them.",
+    "counted_other": "Finalarr counts {{count}} of them.",
+    "unmonitored_one": "{{count}} episode is not monitored in Sonarr and does not count while “Ignore unmonitored episodes” is on.",
+    "unmonitored_other": "{{count}} episodes are not monitored in Sonarr and do not count while “Ignore unmonitored episodes” is on.",
+    "openOn": "View on {{name}}",
+    "startsOn": "from {{date}}",
+    "about": {
+      "sonarr": "What your library lists for this season.",
+      "anilist": "Anime database; knows split seasons and sequels.",
+      "tvmaze": "Series database, mostly for live action.",
+      "tmdb": "Film and series database (The Movie Database).",
+      "trakt": "Series database maintained by its viewers.",
+      "override": "The number you set yourself; it beats everything else."
+    }
   },
   "tracker": {
     "title": "Watched",
@@ -713,5 +737,22 @@
     },
     "nextLabel": "Next",
     "watchLabel": "Watched"
+  },
+  "episodes": {
+    "title_one": "Episode details",
+    "title_other": "Episode details ({{count}})",
+    "loading": "Loading …",
+    "untitled": "Untitled",
+    "noText": "No description known.",
+    "airs": "airs {{when}}",
+    "runtime": "{{count}} min",
+    "fallback": "not available in your language",
+    "openTmdb": "View on TMDB",
+    "errors": "Not every source could be reached: {{names}}.",
+    "source": {
+      "tmdb": "Source: TMDB",
+      "media": "Source: media server",
+      "sonarr": "Source: Sonarr"
+    }
   }
 }

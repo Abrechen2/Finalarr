@@ -1,13 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
+import { ExternalLink } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { apiFetch, errorText } from '../lib/api'
 import { formatDate } from '../lib/format'
 import type { SeasonDetail } from '../lib/types'
 
+type SourceName = 'sonarr' | 'anilist' | 'tvmaze' | 'tmdb' | 'trakt' | 'override'
+
 interface SourceRow {
-  source: 'sonarr' | 'anilist' | 'tvmaze' | 'tmdb' | 'trakt' | 'override'
+  source: SourceName
   count: number | null
-  url?: string
+  url?: string | null
   detail?: {
     listed: number
     unmonitored?: number
@@ -20,6 +23,8 @@ interface SourceRow {
     title: string | null
     episodes: number | null
     status: string | null
+    format?: string | null
+    start?: string | null
     url: string
   }[]
   parts?: { index: number; from: number; to: number; title: string }[]
@@ -33,46 +38,119 @@ interface CountSourcesView {
   sources: SourceRow[]
 }
 
-function Note({ row }: { row: SourceRow }) {
-  const { t } = useTranslation()
-  if (row.source === 'sonarr' && row.detail) {
-    return (
-      <>
-        {t('count.sonarrDetail', row.detail)}
-        {Boolean(row.detail.unmonitored) &&
-          ` · ${t('count.unmonitored', { count: row.detail.unmonitored })}`}
-        {row.detail.finale !== null && ` · ${t('count.sonarrFinale', { n: row.detail.finale })}`}
-      </>
-    )
-  }
-  if (row.source === 'anilist') {
-    return (
-      <ul>
-        {row.entries?.map((entry) => (
-          <li key={entry.id}>
-            <a href={entry.url} target="_blank" rel="noreferrer noopener" className="underline">
-              {entry.title
-                ? t('count.anilistEntry', {
-                    title: entry.title,
-                    episodes: entry.episodes ?? t('count.unknownCount'),
-                    status: entry.status
-                      ? t(`count.status.${entry.status}`, { defaultValue: entry.status })
-                      : '?',
-                  })
-                : t('count.anilistEntryUnknown', { id: entry.id })}
-            </a>
-          </li>
-        ))}
-        {row.parts?.map((part) => (
-          <li key={part.index}>{t('count.part', part)}</li>
-        ))}
-      </ul>
-    )
-  }
-  return null
+const OPEN_LINK =
+  'inline-flex items-center gap-1 rounded-control border border-line px-2.5 py-1 text-xs hover:border-accent'
+
+function OpenLink({ href, label }: { href: string; label: string }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer noopener" className={OPEN_LINK}>
+      {label}
+      <ExternalLink size={12} aria-hidden="true" />
+    </a>
+  )
 }
 
-/** Every source's episode count for a season and the number Finalarr goes with. */
+function SonarrFacts({ row }: { row: SourceRow }) {
+  const { t } = useTranslation()
+  const d = row.detail
+  if (!d) return null
+  return (
+    <ul className="flex flex-col gap-0.5 text-muted">
+      <li>{t('count.aired', { count: d.aired })}</li>
+      <li>{t('count.onDisk', { count: d.on_disk })}</li>
+      {d.finale !== null && <li>{t('count.sonarrFinale', { n: d.finale })}</li>}
+      {Boolean(d.unmonitored) && (
+        <li className="text-sky">{t('count.unmonitored', { count: d.unmonitored })}</li>
+      )}
+    </ul>
+  )
+}
+
+function AnilistFacts({ row, language }: { row: SourceRow; language: string }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      {row.entries && row.entries.length > 0 && (
+        <ul className="flex flex-col gap-2">
+          {row.entries.map((entry) => (
+            <li key={entry.id} className="flex flex-col gap-0.5">
+              <span className="font-medium">
+                {entry.title ?? t('count.anilistEntryUnknown', { id: entry.id })}
+              </span>
+              <span className="text-xs text-muted">
+                {[
+                  entry.format,
+                  t('count.episodesOf', { count: entry.episodes ?? t('count.unknownCount') }),
+                  entry.status
+                    ? t(`count.status.${entry.status}`, { defaultValue: entry.status })
+                    : null,
+                  entry.start
+                    ? t('count.startsOn', { date: formatDate(entry.start, language) })
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+              <span>
+                <OpenLink href={entry.url} label={t('count.openOn', { name: 'AniList' })} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {row.parts && row.parts.length > 0 && (
+        <ul className="text-xs text-muted">
+          {row.parts.map((part) => (
+            <li key={part.index}>{t('count.part', part)}</li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+
+function SourceCard({ row, used, language }: { row: SourceRow; used: boolean; language: string }) {
+  const { t } = useTranslation()
+  const shown = row.source === 'sonarr' && row.detail ? row.detail.listed : row.count
+  // Sonarr's own list may be longer than what Finalarr counts (unmonitored episodes).
+  const counted =
+    row.source === 'sonarr' && row.detail && row.count !== row.detail.listed ? row.count : null
+  return (
+    <li
+      className={`flex flex-col gap-2 rounded-card border p-3 ${used ? 'border-accent' : 'border-line'}`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <h4 className="font-medium">{t(`count.names.${row.source}`)}</h4>
+        {used && (
+          <span className="rounded-full border border-accent px-2 py-0.5 text-xs text-accent">
+            {t('count.used')}
+          </span>
+        )}
+      </div>
+      <p className="text-xs text-muted">{t(`count.about.${row.source}`)}</p>
+      <p className="font-display text-2xl font-bold">
+        {shown ?? t('count.unknownCount')}
+        <span className="ml-1 text-sm font-normal text-muted">{t('count.episodesUnit')}</span>
+      </p>
+      {counted !== null && (
+        <p className="text-xs text-muted">{t('count.counted', { count: counted })}</p>
+      )}
+      {row.source === 'sonarr' && <SonarrFacts row={row} />}
+      {row.source === 'anilist' && <AnilistFacts row={row} language={language} />}
+      {row.url && row.source !== 'anilist' && (
+        <span>
+          <OpenLink
+            href={row.url}
+            label={t('count.openOn', { name: t(`count.names.${row.source}`) })}
+          />
+        </span>
+      )}
+    </li>
+  )
+}
+
+/** Where a season's episode count comes from: what Finalarr uses and why, then one card
+ *  per source with its number, a few plain facts and a link to look it up there. */
 export function CountSources({ season }: { season: SeasonDetail }) {
   const { t, i18n } = useTranslation()
   const data = useQuery({
@@ -81,53 +159,36 @@ export function CountSources({ season }: { season: SeasonDetail }) {
   })
   const view = data.data
   return (
-    <div className="text-sm">
-      <p className="mb-1 font-medium">{t('count.title')}</p>
-      {data.isError && <p className="mt-2 text-bad">{errorText(t, data.error)}</p>}
+    <div className="flex flex-col gap-3 text-sm">
+      <h3 className="font-display font-semibold">{t('count.title')}</h3>
+      {data.isError && <p className="text-bad">{errorText(t, data.error)}</p>}
       {view && (
-        <div className="mt-2 flex flex-col gap-2">
-          <p className="font-bold">
-            {view.expected && view.expected_source
-              ? t('count.decision', {
-                  n: view.expected,
-                  source: t(`season.source.${view.expected_source}`),
-                })
-              : t('count.decisionUnknown')}
-          </p>
-          {view.disputed && <p className="text-bad">{t('count.disputedHint')}</p>}
-          <table className="w-full max-w-2xl text-left">
-            <thead className="text-xs text-muted">
-              <tr>
-                <th className="py-1 pr-3 font-normal">{t('count.source')}</th>
-                <th className="py-1 pr-3 font-normal">{t('count.episodes')}</th>
-                <th className="py-1 font-normal">{t('count.note')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {view.sources.map((row) => (
-                <tr key={row.source} className="border-t border-line align-top">
-                  <td className="py-1.5 pr-3">
-                    {row.url ? (
-                      <a
-                        href={row.url}
-                        target="_blank"
-                        rel="noreferrer noopener"
-                        className="underline"
-                      >
-                        {t(`count.names.${row.source}`)}
-                      </a>
-                    ) : (
-                      t(`count.names.${row.source}`)
-                    )}
-                  </td>
-                  <td className="py-1.5 pr-3 font-bold">{row.count ?? t('count.unknownCount')}</td>
-                  <td className="py-1.5 text-muted">
-                    <Note row={row} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <>
+          <div className="rounded-card bg-bg p-3">
+            <p className="font-bold">
+              {view.expected && view.expected_source
+                ? t('count.decision', { n: view.expected })
+                : t('count.decisionUnknown')}
+            </p>
+            <p className="text-muted">
+              {view.expected && view.expected_source
+                ? t('count.decisionSource', {
+                    source: t(`season.source.${view.expected_source}`),
+                  })
+                : t('count.decisionUnknownHint')}
+            </p>
+            {view.disputed && <p className="mt-1 text-bad">{t('count.disputedHint')}</p>}
+          </div>
+          <ul className="grid gap-3 min-[700px]:grid-cols-2 min-[1200px]:grid-cols-3">
+            {view.sources.map((row) => (
+              <SourceCard
+                key={row.source}
+                row={row}
+                used={row.source === view.expected_source}
+                language={i18n.language}
+              />
+            ))}
+          </ul>
           {view.last_evaluated_at && (
             <p className="text-xs text-muted">
               {t('count.checked', {
@@ -135,7 +196,7 @@ export function CountSources({ season }: { season: SeasonDetail }) {
               })}
             </p>
           )}
-        </div>
+        </>
       )}
     </div>
   )

@@ -157,3 +157,55 @@ test('airing card counts down to the next episode', async () => {
     await screen.findByText(/^Folge 8 in 3 Tagen · \w+\., \d{2}\.\d{2}\., \d{2}:\d{2}$/),
   ).toBeInTheDocument()
 })
+
+test('keep watching says when the next finale is, first', async () => {
+  const soon = new Date(Date.now() + 14 * 86_400_000).toISOString()
+  const card = (
+    id: number,
+    title: string,
+    finale: NonNullable<Dashboard['continue_watching']>[number]['finale'],
+  ) => ({
+    series_id: id,
+    title,
+    poster_url: null,
+    unwatched: 3,
+    next: { season: 2, episode: 4 },
+    finale,
+  })
+  mockFetch({
+    'GET /api/v1/dashboard': {
+      body: {
+        ...empty,
+        onboarding: { instance: true, followed: true, channel: true },
+        continue_watching: [
+          card(1, 'Ahead', { season: 2, episode: 12, air_date: soon, on_disk: false }),
+          card(2, 'Ready', {
+            season: 1,
+            episode: 10,
+            air_date: '2026-10-01T10:00:00Z',
+            on_disk: true,
+          }),
+          card(3, 'Missing', {
+            season: 1,
+            episode: 8,
+            air_date: '2026-10-01T10:00:00Z',
+            on_disk: false,
+          }),
+          card(4, 'Open', { season: 3, episode: 6, air_date: null, on_disk: false }),
+          card(5, 'None', null),
+        ],
+      },
+    },
+  })
+  renderWithProviders(<DashboardPage />)
+  expect(await screen.findByText(/Finale S02E12 in 14 Tagen/)).toBeInTheDocument()
+  expect(screen.getByText('Finale S01E10 liegt schon bereit')).toBeInTheDocument()
+  expect(
+    screen.getByText('Finale S01E08 ist ausgestrahlt, noch nicht in der Bibliothek'),
+  ).toBeInTheDocument()
+  expect(screen.getByText('Finale S03E06: Termin offen')).toBeInTheDocument()
+  // The finale line comes before the unwatched count.
+  const line = screen.getByText(/Finale S02E12/)
+  const count = line.parentElement!.querySelectorAll('p')[1]
+  expect(count).toHaveTextContent('3 ungesehen · als Nächstes S02E04')
+})

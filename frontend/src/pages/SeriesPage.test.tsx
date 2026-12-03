@@ -229,19 +229,20 @@ test('watch and follow-mode filters and badges', async () => {
   )
 })
 
-test('the season count opens where it comes from, setting it and check now', async () => {
+test('the season count and the episode list stay closed until asked for', async () => {
   mockFetch({ 'GET /api/v1/series/1': { body: detail } })
   renderDetail()
   await screen.findByRole('heading', { name: 'Slime' })
   expect(screen.queryByRole('button', { name: /Einstellungen für/ })).not.toBeInTheDocument()
-  // Season 3 is disputed and season 4 has no count: both explain themselves at once.
+  // Even the disputed season 3 and the season 4 without a count start closed.
   const count = screen.getByRole('button', { name: /^Staffel 3: 1 von 24 Folgen/ })
-  expect(count).toHaveAttribute('aria-expanded', 'true')
-  expect(screen.getAllByLabelText('Folgenzahl selbst festlegen')).toHaveLength(2)
-  expect(screen.getAllByRole('button', { name: 'Jetzt prüfen' })).toHaveLength(2)
-  fireEvent.click(count)
   expect(count).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.queryByLabelText('Folgenzahl selbst festlegen')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Jetzt prüfen' })).not.toBeInTheDocument()
+  fireEvent.click(count)
+  expect(count).toHaveAttribute('aria-expanded', 'true')
   expect(screen.getAllByLabelText('Folgenzahl selbst festlegen')).toHaveLength(1)
+  expect(screen.getByRole('button', { name: 'Jetzt prüfen' })).toBeInTheDocument()
 })
 
 test('a live-action dispute names the external source', async () => {

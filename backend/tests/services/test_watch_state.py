@@ -137,6 +137,7 @@ def test_continue_watching_lists_started_series_with_unwatched_files(db):
             "unwatched": 1,
             "next": {"season": 1, "episode": 3},
             "last_watched": "2026-11-08",
+            "finale": None,
         }
     ]
 
@@ -296,3 +297,27 @@ def test_marking_an_episode_unwatched_shortens_the_mark(db):
         user = s.scalar(select(m.MediaUser).where(m.MediaUser.name == "Dennis"))
         correct_watched(s, series.id, user.id, [(2, 2), (2, 3)], False, date(2026, 11, 21))
         assert series.watched_through == 200_001  # ends before S02E02 now
+
+
+def test_continue_watching_names_the_next_finale_ahead_of_you(db):
+    from datetime import UTC, datetime
+
+    with db.session() as s:
+        slime = by_title(s, "Slime")
+        episodes = slime.seasons[0].episodes
+        episodes[3].finale_type = "season"  # E04, not on disk yet
+        episodes[3].air_date_utc = datetime(2026, 12, 9, 12, tzinfo=UTC)
+        s.commit()
+        [row] = continue_watching(s)
+        assert row["finale"] == {
+            "season": 1,
+            "episode": 4,
+            "air_date": "2026-12-09T12:00:00+00:00",
+            "on_disk": False,
+        }
+        # A finale the user is already past is not "next".
+        episodes[0].finale_type = "midseason"
+        episodes[1].finale_type = "season"
+        s.commit()
+        [row] = continue_watching(s)
+        assert (row["finale"]["season"], row["finale"]["episode"]) == (1, 4)

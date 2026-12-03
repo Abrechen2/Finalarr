@@ -131,3 +131,35 @@ def test_main_providers(names, main):
     from finalarr.sources.tmdb import main_providers
 
     assert main_providers(names) == main
+
+
+@responses.activate
+def test_tmdb_season_episodes_in_the_requested_language():
+    responses.get(
+        f"{TMDB_URL}/tv/95396/season/2",
+        json={
+            "episodes": [
+                {
+                    "episode_number": 1,
+                    "name": "Nichts als Yuimiau-Qualität",
+                    "overview": "Kimihiko und Nagisa …",
+                    "runtime": 24,
+                    "air_date": "2026-10-07",
+                },
+                {"episode_number": 2, "name": "Episode 2", "overview": "", "runtime": None},
+            ]
+        },
+    )
+    rows = TmdbClient("abc123").season_episodes(95396, 2, "de")
+    assert "language=de-DE" in responses.calls[0].request.url
+    assert rows == [
+        {
+            "number": 1,
+            "title": "Nichts als Yuimiau-Qualität",
+            "overview": "Kimihiko und Nagisa …",
+            "runtime": 24,
+            "air_date": "2026-10-07",
+        },
+        # TMDB's placeholder name and an empty text mean "not translated".
+        {"number": 2, "title": "", "overview": "", "runtime": None, "air_date": None},
+    ]

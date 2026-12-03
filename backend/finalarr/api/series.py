@@ -14,12 +14,12 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Select, and_, or_, select, update
 from sqlalchemy.orm import Session, object_session, selectinload
 
-from finalarr.api.common import ApiProblem, database, not_found, parse_body, secrets
+from finalarr.api.clients import media_client
+from finalarr.api.common import ApiProblem, database, not_found, parse_body
 from finalarr.db.models import (
     FOLLOW_MODES,
     AnilistMapping,
     Episode,
-    MediaServer,
     Season,
     Series,
     SonarrInstance,
@@ -41,7 +41,6 @@ from finalarr.services.watch_state import (
 )
 from finalarr.services.watch_tracker import tracker_series
 from finalarr.sources.feeds import fetch_feed
-from finalarr.sources.media import client_for
 
 bp = Blueprint("series", __name__, url_prefix="/api/v1/series")
 DEFAULT_LIMIT = 50
@@ -316,11 +315,6 @@ def get_series_news(series_id: int) -> ResponseReturnValue:
         )
 
 
-def _media_client(server: MediaServer) -> Any:
-    factory = current_app.extensions.get("finalarr.media_client", client_for)
-    return factory(server.kind, server.url, secrets().decrypt(server.token_enc))
-
-
 @bp.post("/<int:series_id>/watched")
 def correct_series_watched(series_id: int) -> ResponseReturnValue:
     body = parse_body(WatchedCorrection)
@@ -334,7 +328,7 @@ def correct_series_watched(series_id: int) -> ResponseReturnValue:
             raise not_found("Media server user") from None
         s.commit()
         problems = write_corrections(
-            s, series, body.user_id, body.episodes, body.watched, _media_client
+            s, series, body.user_id, body.episodes, body.watched, media_client
         )
         return series_watch(s, series) | {"write_back": problems}
 
@@ -380,7 +374,7 @@ def patch_series(series_id: int) -> ResponseReturnValue:
         s.commit()
         result = series_detail(series)
         if body.watched_complete:
-            result["write_back"] = write_complete(s, series, _media_client)
+            result["write_back"] = write_complete(s, series, media_client)
     _nudge(anilist=newly_followed)
     return result
 

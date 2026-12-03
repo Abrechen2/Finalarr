@@ -170,6 +170,38 @@ def watch_filter[T](query: Select[T], value: str) -> Select[T]:
     return query.where(conditions[value])
 
 
+FINALE_TYPES = ("season", "series")
+
+
+def next_finale(s: Session, series_id: int) -> dict[str, Any] | None:
+    """The next season or series finale ahead of the furthest episode anyone watched:
+    when it airs and whether it is on disk already."""
+    after = s.scalar(select(_furthest(series_id))) or 0
+    row = s.execute(
+        select(m.Season.number, m.Episode.number, m.Episode.air_date_utc, m.Episode.has_file)
+        .select_from(m.Episode)
+        .join(m.Season)
+        .where(
+            m.Season.series_id == series_id,
+            m.Season.number > 0,
+            m.Episode.finale_type.in_(FINALE_TYPES),
+            m.Season.number * EPISODE_ORDER + m.Episode.number > after,
+        )
+        .order_by(m.Season.number, m.Episode.number)
+    ).first()
+    if row is None:
+        return None
+    season, episode, aired, on_disk = row
+    if aired is not None and aired.tzinfo is None:
+        aired = aired.replace(tzinfo=UTC)
+    return {
+        "season": season,
+        "episode": episode,
+        "air_date": aired.isoformat() if aired else None,
+        "on_disk": bool(on_disk),
+    }
+
+
 def continue_watching(s: Session, limit: int = CONTINUE_LIMIT) -> list[dict[str, Any]]:
     """Followed series someone started that have unwatched episodes on disk, most
     recently watched first."""
@@ -199,6 +231,7 @@ def continue_watching(s: Session, limit: int = CONTINUE_LIMIT) -> list[dict[str,
                 "unwatched": unwatched,
                 "next": first,
                 "last_watched": last_watched.isoformat() if last_watched else None,
+                "finale": next_finale(s, series.id),
             }
         )
     return result

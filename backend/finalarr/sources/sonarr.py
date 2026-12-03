@@ -95,6 +95,8 @@ class SonarrEpisode(_Model):
     monitored: bool = True
     has_file: bool = Field(default=False, alias="hasFile")
     finale_type: str | None = Field(default=None, alias="finaleType")
+    overview: str = ""
+    runtime: int | None = None
 
 
 class SonarrTag(_Model):

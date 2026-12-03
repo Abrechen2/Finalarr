@@ -4,7 +4,23 @@ All notable changes to Finalarr are documented here. Format: [Keep a Changelog](
 
 ## [1.0.1] – unreleased
 
+### Added
+- **Specials switch** (Rules): *Show specials (season 0) at all*. Off hides season 0 from
+  the series list and page, the calendar and messages; nothing is deleted.
+- **Episode details**: every season has a closed *Episode details* list with title,
+  status, air date, runtime and description per episode. The text comes in the
+  interface language where a source has it, in this order: TMDB (asked in your language;
+  needs your TMDB key), the text your Emby/Jellyfin holds (its NFO files), then Sonarr's
+  English text. An episode that only has an English text says so.
+- **Next finale in *Keep watching***: the first line of a card says when the next season
+  finale is: ready on disk, in 14 days, aired but not in the library yet, or date open.
+
 ### Changed
+- **Where the episode count comes from, redone**: a plain decision ("Finalarr goes with 24
+  episodes. Based on AniList."), then one card per source with its number, a few facts and
+  a *View on AniList / TVmaze / TMDB* button; the source Finalarr uses is marked. Sonarr
+  shows what it lists and says why Finalarr counts fewer (unmonitored episodes). AniList
+  entries show format, status and start date. It stays closed until you open it.
 - **Season controls, rearranged.** The episode count in a season's header is a button:
   it opens where the count comes from, setting it by hand and *Check now* (open by itself
   when the count is unclear); the ⋯ menu is gone. *Whole season watched / unwatched* sit

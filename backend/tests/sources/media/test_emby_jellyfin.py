@@ -194,3 +194,39 @@ def test_already_played_episodes_are_not_written_again():
     responses.reset()
     responses.get(f"{URL}/Users/u1/Items", json=SERIES_PAGE)
     assert EmbyClient(URL, "key").set_played_through("u1", 5, 100_002) is False  # not there
+
+
+@responses.activate
+def test_episode_texts_come_from_the_server_with_its_nfo_data():
+    responses.get(f"{URL}/Users/u1/Items", json=SERIES_PAGE)
+    rows = {
+        "Items": [
+            {
+                **episode(3),
+                "Name": "Folge drei",
+                "Overview": "Ein Text aus der NFO.",
+                "RunTimeTicks": 14_400_000_000,
+            },
+            {**episode(1, season=2), "Name": "Two-One"},
+        ],
+        "TotalRecordCount": 2,
+    }
+    responses.get(f"{URL}/Users/u1/Items", json=rows)
+    texts = EmbyClient(URL, "key").episode_texts("u1", 1007)
+    assert "Fields=Overview" in responses.calls[1].request.url
+    assert texts == [
+        {
+            "season": 1,
+            "number": 3,
+            "title": "Folge drei",
+            "overview": "Ein Text aus der NFO.",
+            "runtime": 24,
+        },
+        {"season": 2, "number": 1, "title": "Two-One", "overview": "", "runtime": None},
+    ]
+
+
+@responses.activate
+def test_episode_texts_of_a_series_the_server_lacks_are_empty():
+    responses.get(f"{URL}/Users/u1/Items", json=SERIES_PAGE)
+    assert EmbyClient(URL, "key").episode_texts("u1", 5) == []

@@ -6,7 +6,7 @@ the season cache the announcement job fills); nothing here waits on a slow sourc
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any, Protocol
 
 from sqlalchemy import select
@@ -55,6 +55,10 @@ def _sonarr(series: m.Series, season: m.Season) -> dict[str, Any]:
     }
 
 
+def _iso(day: date | None) -> str | None:
+    return day.isoformat() if day else None
+
+
 def _anilist(
     s: Session, series: m.Series, season: m.Season, anilist: _Anilist
 ) -> dict[str, Any] | None:
@@ -79,12 +83,15 @@ def _anilist(
     return {
         "source": "anilist",
         "count": season.anilist_count or total,
+        "url": f"https://anilist.co/anime/{ids[0]}" if ids else None,
         "entries": [
             {
                 "id": i,
                 "title": found[i].title if i in found else None,
                 "episodes": found[i].episodes if i in found else None,
                 "status": found[i].status if i in found else None,
+                "format": found[i].format if i in found else None,
+                "start": _iso(found[i].start_date) if i in found else None,
                 "url": f"https://anilist.co/anime/{i}",
             }
             for i in ids

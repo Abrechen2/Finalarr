@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from '../i18n'
 import type { SeasonDetail, SeriesDetail } from '../lib/types'
 import { mockFetch, renderWithProviders } from '../test/render'
@@ -130,22 +130,30 @@ test('count sources explain an unclear episode count', async () => {
     },
   })
   renderWithProviders(<CountSources season={season} />)
-  expect(
-    await screen.findByText('Finalarr kennt die Folgenzahl noch nicht und wartet mit „komplett“.'),
-  ).toBeInTheDocument()
-  expect(
-    screen.getByText(
-      '14 gelistet, 10 ausgestrahlt, 9 vorhanden · 2 davon nicht überwacht, sie zählen nicht mit',
-    ),
-  ).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Part 1: 12 Folgen (abgeschlossen)' })).toHaveAttribute(
-    'href',
+  expect(await screen.findByText('Finalarr kennt die Folgenzahl noch nicht.')).toBeInTheDocument()
+  expect(screen.getByText(/meldet es keine komplette Staffel/)).toBeInTheDocument()
+  // Sonarr shows what it lists (14), and says why it counts fewer.
+  const sonarr = within(screen.getByRole('heading', { name: 'Sonarr' }).closest('li')!)
+  expect(sonarr.getByText('14')).toBeInTheDocument()
+  expect(sonarr.getByText('Finalarr zählt davon 12.')).toBeInTheDocument()
+  expect(sonarr.getByText('10 schon ausgestrahlt')).toBeInTheDocument()
+  expect(sonarr.getByText('9 auf der Platte')).toBeInTheDocument()
+  expect(sonarr.getByText(/2 Folgen sind in Sonarr nicht überwacht/)).toBeInTheDocument()
+  // AniList: each entry says what it is, with a button to look it up there.
+  const anilist = within(screen.getByRole('heading', { name: 'AniList' }).closest('li')!)
+  expect(anilist.getByText('Part 1')).toBeInTheDocument()
+  expect(anilist.getByText('12 Folgen · abgeschlossen')).toBeInTheDocument()
+  const buttons = anilist.getAllByRole('link', { name: /Auf AniList ansehen/ })
+  expect(buttons.map((b) => b.getAttribute('href'))).toEqual([
     'https://anilist.co/anime/10',
+    'https://anilist.co/anime/11',
+  ])
+  expect(anilist.getByText('Eintrag 11')).toBeInTheDocument()
+  expect(anilist.getByText('Teil 2: Folge 13–24')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /Auf TVmaze ansehen/ })).toHaveAttribute(
+    'href',
+    'https://www.tvmaze.com/shows/7',
   )
-  expect(screen.getByText('Eintrag 11')).toBeInTheDocument()
-  expect(screen.getByText('Teil 2: Folge 13–24')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'TVmaze' })).toBeInTheDocument()
-  expect(screen.getByText('25')).toBeInTheDocument()
 })
 
 test('the episode menu opens at the episode and closes with Escape or a click elsewhere', () => {
