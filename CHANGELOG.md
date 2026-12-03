@@ -15,6 +15,12 @@ All notable changes to Finalarr are documented here. Format: [Keep a Changelog](
 - **Next finale in *Keep watching***: the first line of a card says when the next season
   finale is: ready on disk, in 14 days, aired but not in the library yet, or date open.
 
+- **Choose the episode count's source**: every source card has *Use this number*, and the
+  one you picked can be taken back. When Finalarr does not know the count, that is how you
+  tell it which source to believe. A new rule, *Believe Sonarr's episode count*
+  (Rules, off by default), makes Sonarr's list the answer everywhere: AniList, TVmaze,
+  TMDB and Trakt counts no longer dispute it. A number you set yourself always wins.
+
 ### Changed
 - **Where the episode count comes from, redone**: a plain decision ("Finalarr goes with 24
   episodes. Based on AniList."), then one card per source with its number, a few facts and

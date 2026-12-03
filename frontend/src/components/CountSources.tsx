@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { apiFetch, errorText } from '../lib/api'
@@ -109,7 +109,20 @@ function AnilistFacts({ row, language }: { row: SourceRow; language: string }) {
   )
 }
 
-function SourceCard({ row, used, language }: { row: SourceRow; used: boolean; language: string }) {
+function SourceCard({
+  row,
+  used,
+  language,
+  onChoose,
+  busy,
+}: {
+  row: SourceRow
+  used: boolean
+  language: string
+  /** Set (a number) or take back (null) the count Finalarr goes with. */
+  onChoose: (count: number | null) => void
+  busy: boolean
+}) {
   const { t } = useTranslation()
   const shown = row.source === 'sonarr' && row.detail ? row.detail.listed : row.count
   // Sonarr's own list may be longer than what Finalarr counts (unmonitored episodes).
@@ -137,6 +150,27 @@ function SourceCard({ row, used, language }: { row: SourceRow; used: boolean; la
       )}
       {row.source === 'sonarr' && <SonarrFacts row={row} />}
       {row.source === 'anilist' && <AnilistFacts row={row} language={language} />}
+      {row.source === 'override' ? (
+        <button type="button" className={OPEN_LINK} disabled={busy} onClick={() => onChoose(null)}>
+          {t('count.undo')}
+        </button>
+      ) : (
+        !used &&
+        shown !== null &&
+        shown >= 1 && (
+          <span className="flex flex-col items-start gap-1">
+            <button
+              type="button"
+              className="rounded-control border border-accent px-2.5 py-1 text-xs font-bold text-accent hover:bg-bg disabled:opacity-60"
+              disabled={busy}
+              onClick={() => onChoose(shown)}
+            >
+              {t('count.useThis')}
+            </button>
+            <span className="text-xs text-muted">{t('count.useThisHint', { count: shown })}</span>
+          </span>
+        )
+      )}
       {row.url && row.source !== 'anilist' && (
         <span>
           <OpenLink
@@ -151,8 +185,21 @@ function SourceCard({ row, used, language }: { row: SourceRow; used: boolean; la
 
 /** Where a season's episode count comes from: what Finalarr uses and why, then one card
  *  per source with its number, a few plain facts and a link to look it up there. */
-export function CountSources({ season }: { season: SeasonDetail }) {
+export function CountSources({ seriesId, season }: { seriesId: number; season: SeasonDetail }) {
   const { t, i18n } = useTranslation()
+  const client = useQueryClient()
+  const choose = useMutation({
+    mutationFn: (expected_override: number | null) =>
+      apiFetch(`/api/v1/seasons/${season.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ expected_override }),
+      }),
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: ['series', 'detail', seriesId] }),
+        client.invalidateQueries({ queryKey: ['seasons', season.id, 'count-sources'] }),
+      ]),
+  })
   const data = useQuery({
     queryKey: ['seasons', season.id, 'count-sources'],
     queryFn: () => apiFetch<CountSourcesView>(`/api/v1/seasons/${season.id}/count-sources`),
@@ -162,6 +209,7 @@ export function CountSources({ season }: { season: SeasonDetail }) {
     <div className="flex flex-col gap-3 text-sm">
       <h3 className="font-display font-semibold">{t('count.title')}</h3>
       {data.isError && <p className="text-bad">{errorText(t, data.error)}</p>}
+      {choose.isError && <p className="text-bad">{errorText(t, choose.error)}</p>}
       {view && (
         <>
           <div className="rounded-card bg-bg p-3">
@@ -186,6 +234,8 @@ export function CountSources({ season }: { season: SeasonDetail }) {
                 row={row}
                 used={row.source === view.expected_source}
                 language={i18n.language}
+                onChoose={(count) => choose.mutate(count)}
+                busy={choose.isPending}
               />
             ))}
           </ul>

@@ -16,6 +16,8 @@ DEFAULTS: dict[str, Any] = {
     "renotify_after_file_loss": False,
     "stable_runs": 2,
     "include_specials_default": False,
+    # Believe Sonarr's episode count: AniList/TVmaze/TMDB/Trakt counts no longer dispute it.
+    "trust_sonarr_count": False,
     # Specials (season 0) anywhere in Finalarr: lists, calendar, messages. Off hides them all.
     "specials_enabled": True,
     "respect_monitoring_default": True,

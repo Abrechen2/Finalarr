@@ -536,3 +536,50 @@ def test_nothing_is_written_to_sonarr_unless_switched_on(env):
     sonarr.add(new.model_copy(update={"monitored": False, "seasons": seasons}))
     reconciler.reconcile(1)
     assert not any(c.startswith(("monitor:", "search:")) for c in sonarr.calls)
+
+
+def test_trusting_sonarr_ignores_the_other_sources_counts(env):
+    db, sonarr, reconciler, _ = env
+    sonarr.add(make_series(1, "Slime"), make_episodes(1, 1, 6, set()))
+    reconciler.reconcile(1)
+    follow(db, 1)
+    with db.session() as s:
+        season = s.scalar(select(m.Season).where(m.Season.number == 1))
+        season.anilist_count = 12
+        save_settings(s, {"trust_sonarr_count": True})
+        s.commit()
+    reconciler.reconcile(1)
+    with db.session() as s:
+        season = s.scalar(select(m.Season).where(m.Season.number == 1))
+        # Sonarr lists 6; AniList's 12 would normally dispute it and hold "complete" back.
+        assert (season.expected_count, season.disputed, season.expected_source) == (
+            6,
+            False,
+            "sonarr",
+        )
+        save_settings(s, {"trust_sonarr_count": False})
+        s.commit()
+    reconciler.reconcile(1)
+    with db.session() as s:
+        season = s.scalar(select(m.Season).where(m.Season.number == 1))
+        assert (season.expected_count, season.disputed, season.expected_source) == (
+            12,
+            True,
+            "anilist",
+        )
+
+
+def test_a_count_you_set_beats_trusting_sonarr(env):
+    db, sonarr, reconciler, _ = env
+    sonarr.add(make_series(1, "Slime"), make_episodes(1, 1, 6, set()))
+    reconciler.reconcile(1)
+    follow(db, 1)
+    with db.session() as s:
+        season = s.scalar(select(m.Season).where(m.Season.number == 1))
+        season.expected_override = 8
+        save_settings(s, {"trust_sonarr_count": True})
+        s.commit()
+    reconciler.reconcile(1)
+    with db.session() as s:
+        season = s.scalar(select(m.Season).where(m.Season.number == 1))
+        assert (season.expected_count, season.expected_source) == (8, "override")

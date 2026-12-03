@@ -242,7 +242,9 @@
     "sonarrMonitorNewSeasons": "Monitor new seasons of followed series in Sonarr",
     "sonarrMonitorNewSeasonsHint": "Finalarr then writes to Sonarr: when Sonarr lists a new season of a followed series that it does not monitor, Finalarr monitors the series and that season – older seasons stay as they are – and searches right away if episodes already aired. You get a message about it.",
     "specialsEnabled": "Show specials (season 0) at all",
-    "specialsEnabledHint": "Off: specials disappear from lists, the calendar and messages. Nothing is deleted; switching it on brings them back."
+    "specialsEnabledHint": "Off: specials disappear from lists, the calendar and messages. Nothing is deleted; switching it on brings them back.",
+    "trustSonarrCount": "Believe Sonarr's episode count",
+    "trustSonarrCountHint": "AniList, TVmaze, TMDB and Trakt then no longer dispute the count, and “complete” does not wait for their larger number. For split anime seasons a season can count as complete earlier. A number you set yourself always wins."
   },
   "anilist": {
     "badge": "AniList",
@@ -627,7 +629,7 @@
     "unknownCount": "?",
     "unmonitored": "{{count}} of them unmonitored, they do not count",
     "decisionSource": "Based on {{source}}.",
-    "decisionUnknownHint": "Until it does, it will not report a complete season. You can set a number yourself below.",
+    "decisionUnknownHint": "Until it does, it will not report a complete season. Pick below the source Finalarr should believe. Sonarr is usually right; if you always want that, switch on “Believe Sonarr's episode count” under Settings → Rules.",
     "used": "Finalarr uses this",
     "episodesUnit": "episodes",
     "episodesOf_one": "{{count}} episode",
@@ -649,7 +651,11 @@
       "tmdb": "Film and series database (The Movie Database).",
       "trakt": "Series database maintained by its viewers.",
       "override": "The number you set yourself; it beats everything else."
-    }
+    },
+    "useThis": "Use this number",
+    "useThisHint": "Finalarr will then go with {{count}} episodes until you take it back.",
+    "undo": "Take my choice back",
+    "saving": "Saving …"
   },
   "tracker": {
     "title": "Watched",

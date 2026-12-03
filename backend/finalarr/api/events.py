@@ -115,7 +115,9 @@ def evaluate_season(season_id: int) -> ResponseReturnValue:
             return {"queued": True}, 202
         values = load_settings(s)
         result = evaluate(
-            season_input(series, season, bool(values["specials_enabled"])),
+            season_input(
+                series, season, bool(values["specials_enabled"]), bool(values["trust_sonarr_count"])
+            ),
             season_memory(season, series_initialized(series)),
             utcnow(),
             policy_from(values),

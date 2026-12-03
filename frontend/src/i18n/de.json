@@ -242,7 +242,9 @@
     "sonarrMonitorNewSeasons": "Neue Staffeln gefolgter Serien in Sonarr überwachen",
     "sonarrMonitorNewSeasonsHint": "Finalarr schreibt dann in Sonarr: Listet Sonarr bei einer gefolgten Serie eine neue Staffel, die es nicht überwacht, schaltet Finalarr Serie und diese Staffel auf überwacht – alte Staffeln bleiben, wie sie sind – und sucht sofort, wenn schon Folgen ausgestrahlt sind. Du bekommst dazu eine Meldung.",
     "specialsEnabled": "Specials (Staffel 0) überhaupt anzeigen",
-    "specialsEnabledHint": "Aus: Specials verschwinden aus Listen, Kalender und Meldungen. Nichts wird gelöscht; einschalten bringt sie zurück."
+    "specialsEnabledHint": "Aus: Specials verschwinden aus Listen, Kalender und Meldungen. Nichts wird gelöscht; einschalten bringt sie zurück.",
+    "trustSonarrCount": "Der Folgenzahl von Sonarr glauben",
+    "trustSonarrCountHint": "AniList, TVmaze, TMDB und Trakt lösen dann keinen Zählstreit mehr aus, „komplett“ wartet nicht auf ihre größere Zahl. Bei geteilten Anime-Staffeln kann die Staffel dadurch früher als komplett gelten. Eine Zahl, die du selbst festlegst, geht immer vor."
   },
   "anilist": {
     "badge": "AniList",
@@ -627,7 +629,7 @@
     "unknownCount": "?",
     "unmonitored": "{{count}} davon nicht überwacht, sie zählen nicht mit",
     "decisionSource": "Maßgeblich ist {{source}}.",
-    "decisionUnknownHint": "Solange das so ist, meldet es keine komplette Staffel. Du kannst unten selbst eine Zahl festlegen.",
+    "decisionUnknownHint": "Solange das so ist, meldet es keine komplette Staffel. Wähle unten die Quelle, der Finalarr glauben soll. Meist stimmt Sonarr; wenn du das immer so willst, schalte unter Einstellungen → Regeln „Der Folgenzahl von Sonarr glauben“ ein.",
     "used": "Hiermit rechnet Finalarr",
     "episodesUnit": "Folgen",
     "episodesOf_one": "{{count}} Folge",
@@ -649,7 +651,11 @@
       "tmdb": "Film- und Serien-Datenbank (The Movie Database).",
       "trakt": "Serien-Datenbank mit Zuschauer-Pflege.",
       "override": "Die Zahl, die du selbst festgelegt hast; sie geht allem anderen vor."
-    }
+    },
+    "useThis": "Diese Zahl verwenden",
+    "useThisHint": "Finalarr rechnet dann mit {{count}} Folgen, bis du es zurücknimmst.",
+    "undo": "Festlegung zurücknehmen",
+    "saving": "Speichert …"
   },
   "tracker": {
     "title": "Gesehen",

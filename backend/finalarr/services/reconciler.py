@@ -265,6 +265,7 @@ class Reconciler:
             values = load_settings(s)
             policy = policy_from(values)
             specials = bool(values["specials_enabled"])
+            trust_sonarr = bool(values["trust_sonarr_count"])
             by_season: dict[int, list[SonarrEpisode]] = {}
             for episode in episodes:
                 by_season.setdefault(episode.season_number, []).append(episode)
@@ -280,7 +281,9 @@ class Reconciler:
                 if initialized:
                     recorded = (record_delay(s, series, season, *delay) for delay in delays)
                     created += [event for event in recorded if event is not None]
-                created += self._evaluate(s, series, season, policy, now, initialized, specials)
+                created += self._evaluate(
+                    s, series, season, policy, now, initialized, specials, trust_sonarr
+                )
             if created and self._on_events:
                 self._on_events(s, created)
             s.commit()
@@ -294,9 +297,10 @@ class Reconciler:
         now: datetime,
         initialized: bool,
         specials: bool = True,
+        trust_sonarr: bool = False,
     ) -> list[m.Event]:
         memory = season_memory(season, initialized)
-        result = evaluate(season_input(series, season, specials), memory, now, policy)
+        result = evaluate(season_input(series, season, specials, trust_sonarr), memory, now, policy)
         _store_result(season, result, now)
         return record_events(s, series, season, result)
 
@@ -317,7 +321,9 @@ def season_memory(season: m.Season, initialized: bool) -> SeasonMemory:
     return replace(SeasonMemory.initial(), initialized=initialized)
 
 
-def season_input(series: m.Series, season: m.Season, specials: bool = True) -> SeasonInput:
+def season_input(
+    series: m.Series, season: m.Season, specials: bool = True, trust_sonarr: bool = False
+) -> SeasonInput:
     return SeasonInput(
         instance_id=series.instance_id,
         series_id=series.sonarr_id,
@@ -334,8 +340,9 @@ def season_input(series: m.Series, season: m.Season, specials: bool = True) -> S
             for e in season.episodes
         ),
         expected_override=season.expected_override,
-        anilist_count=season.anilist_count,
-        external_count=season.external_count,
+        # Trusting Sonarr: the other sources' counts are left out, so nothing disputes it.
+        anilist_count=None if trust_sonarr else season.anilist_count,
+        external_count=None if trust_sonarr else season.external_count,
         include_specials=series.include_specials and specials,
         respect_monitoring=series.respect_monitoring,
         anilist_start=season.anilist_start,

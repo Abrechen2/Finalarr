@@ -129,7 +129,7 @@ test('count sources explain an unclear episode count', async () => {
       },
     },
   })
-  renderWithProviders(<CountSources season={season} />)
+  renderWithProviders(<CountSources seriesId={5} season={season} />)
   expect(await screen.findByText('Finalarr kennt die Folgenzahl noch nicht.')).toBeInTheDocument()
   expect(screen.getByText(/meldet es keine komplette Staffel/)).toBeInTheDocument()
   // Sonarr shows what it lists (14), and says why it counts fewer.
@@ -166,4 +166,58 @@ test('the episode menu opens at the episode and closes with Escape or a click el
   fireEvent.click(screen.getByRole('button', { name: /^S01E03/ }))
   fireEvent.mouseDown(document.body)
   expect(screen.queryByRole('group', { name: 'S01E03 korrigieren' })).not.toBeInTheDocument()
+})
+
+const sourcesBody = (override: boolean) => ({
+  expected: override ? 14 : null,
+  expected_source: override ? 'override' : null,
+  disputed: false,
+  state: 'airing',
+  last_evaluated_at: null,
+  sources: [
+    {
+      source: 'sonarr',
+      count: 0,
+      url: 'http://sonarr/series/x',
+      detail: { listed: 12, unmonitored: 12, aired: 12, on_disk: 12, finale: null },
+    },
+    { source: 'anilist', count: 14, url: 'https://anilist.co/anime/10', entries: [], parts: [] },
+    ...(override ? [{ source: 'override', count: 14 }] : []),
+  ],
+})
+
+test('a source card can be chosen as the count Finalarr goes with', async () => {
+  const calls = mockFetch({
+    'GET /api/v1/seasons/9/count-sources': { body: sourcesBody(false) },
+    'PATCH /api/v1/seasons/9': { body: {} },
+  })
+  renderWithProviders(<CountSources seriesId={5} season={season} />)
+  const sonarr = within((await screen.findByRole('heading', { name: 'Sonarr' })).closest('li')!)
+  // Sonarr lists 12 (none monitored): that is the number the button uses.
+  expect(
+    sonarr.getByText('Finalarr rechnet dann mit 12 Folgen, bis du es zurücknimmst.'),
+  ).toBeInTheDocument()
+  fireEvent.click(sonarr.getByRole('button', { name: 'Diese Zahl verwenden' }))
+  await waitFor(() => expect(calls.some((c) => c.init?.method === 'PATCH')).toBe(true))
+  const patch = calls.find((c) => c.init?.method === 'PATCH')!
+  expect(patch.url).toBe('/api/v1/seasons/9')
+  expect(JSON.parse(String(patch.init?.body))).toEqual({ expected_override: 12 })
+})
+
+test('a chosen number can be taken back and its card is the one in use', async () => {
+  const calls = mockFetch({
+    'GET /api/v1/seasons/9/count-sources': { body: sourcesBody(true) },
+    'PATCH /api/v1/seasons/9': { body: {} },
+  })
+  renderWithProviders(<CountSources seriesId={5} season={season} />)
+  const mine = within(
+    (await screen.findByRole('heading', { name: 'Von dir festgelegt' })).closest('li')!,
+  )
+  expect(mine.getByText('Hiermit rechnet Finalarr')).toBeInTheDocument()
+  expect(mine.queryByRole('button', { name: 'Diese Zahl verwenden' })).not.toBeInTheDocument()
+  fireEvent.click(mine.getByRole('button', { name: 'Festlegung zurücknehmen' }))
+  await waitFor(() => expect(calls.some((c) => c.init?.method === 'PATCH')).toBe(true))
+  expect(JSON.parse(String(calls.find((c) => c.init?.method === 'PATCH')!.init?.body))).toEqual({
+    expected_override: null,
+  })
 })

@@ -96,7 +96,7 @@ function SeasonSection({ series, season }: { series: SeriesDetail; season: Seaso
       )}
       {countOpen && (
         <div id={panel} className="mb-3 flex flex-col gap-3 rounded-card border border-line p-3">
-          {season.number > 0 && <CountSources season={season} />}
+          {season.number > 0 && <CountSources seriesId={series.id} season={season} />}
           {series.followed && season.number > 0 && (
             <SeasonOverride seriesId={series.id} season={season} />
           )}
