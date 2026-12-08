@@ -2,6 +2,16 @@
 
 All notable changes to Finalarr are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow SemVer.
 
+## [1.0.2] – not released yet
+
+### Security
+- Build tooling updated to close Dependabot alerts in the frontend toolchain
+  (`cross-spawn`, `minimatch`). Neither ships in the image; the running app was not affected.
+
+### Changed
+- Dependencies: React Router 8, ESLint 10, Vite 8.4 and the rest of the frontend group,
+  Python `markdown` 3.11.4, cosign installer 4.1.4. No change in behaviour.
+
 ## [1.0.1] – 2026-12-03
 
 ### Added
