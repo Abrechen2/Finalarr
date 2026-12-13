@@ -10,7 +10,8 @@ All notable changes to Finalarr are documented here. Format: [Keep a Changelog](
 
 ### Changed
 - Dependencies: React Router 8, ESLint 10, Vite 8.4 and the rest of the frontend group,
-  Python `markdown` 3.11.4, cosign installer 4.1.4. No change in behaviour.
+  Python `markdown` 3.11.4, `cryptography` 51, Apprise 2.4, SQLAlchemy 2.1.10 and the other pinned
+  libraries, cosign installer 4.1.4. No change in behaviour.
 
 ## [1.0.1] – 2026-12-03
 
