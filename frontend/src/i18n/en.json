@@ -577,7 +577,7 @@
     }
   },
   "media": {
-    "intro": "Connect Emby, Jellyfin or Plex. Finalarr reads what the selected people watched and follows those series automatically. It stores only which episodes were watched, no history.",
+    "intro": "Finalarr stores watched episodes and the last viewing date when available. You can enable automatic following for each Trakt account.",
     "add": "Add media server",
     "kind": "Type",
     "name": "Name",
@@ -806,6 +806,41 @@
       "tmdb": "Source: TMDB",
       "media": "Source: media server",
       "sonarr": "Source: Sonarr"
+    }
+  },
+  "settingsNav": {
+    "sections": "Settings sections",
+    "general": "General",
+    "connections": "Connections",
+    "automation": "Automation",
+    "notifications": "Notifications",
+    "system": "System",
+    "media": "Media servers & Trakt",
+    "status": "Status & logs",
+    "search": "Search settings",
+    "find": "Search",
+    "shortcut": "Ctrl K",
+    "close": "Close",
+    "empty": "No matching section.",
+    "hints": {
+      "appearance": "Language, light or dark theme and spoiler protection",
+      "sonarr": "Instances, webhooks and manual sync",
+      "media": "Connect Emby, Jellyfin, Plex and Trakt and choose whose viewing counts",
+      "sources": "Metadata and news from AniList, TMDB, TVmaze and other providers",
+      "rules": "Follow shows automatically, include specials and set the sync interval",
+      "calendar": "Choose events and subscribe to the iCal feed",
+      "channels": "Discord, Telegram, Pushover and other Apprise channels with quiet hours",
+      "system": "Version, database, scheduler, API key and logs"
+    },
+    "keywords": {
+      "appearance": "color scheme system german deutsch english",
+      "sonarr": "api key sync instance",
+      "media": "kodi watchlist watched users write back login",
+      "sources": "trakt animeschedule jikan mal google news crunchyroll livechart",
+      "rules": "monitor new seasons notify growth file loss",
+      "calendar": "subscription feed ics episodes finale",
+      "channels": "notifications webhook bot test",
+      "system": "log jobs diagnostics"
     }
   }
 }

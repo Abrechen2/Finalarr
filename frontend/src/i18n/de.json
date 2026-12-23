@@ -577,7 +577,7 @@
     }
   },
   "media": {
-    "intro": "Verbinde Emby, Jellyfin oder Plex. Finalarr liest, was die ausgewählten Personen gesehen haben, und folgt diesen Serien automatisch. Gespeichert wird nur, welche Folgen gesehen sind, kein Verlauf.",
+    "intro": "Finalarr speichert gesehene Folgen und, falls verfügbar, das letzte Wiedergabedatum. Automatisches Folgen lässt sich für Trakt je Konto aktivieren.",
     "add": "Mediaserver hinzufügen",
     "kind": "Art",
     "name": "Name",
@@ -806,6 +806,41 @@
       "tmdb": "Quelle: TMDB",
       "media": "Quelle: Medienserver",
       "sonarr": "Quelle: Sonarr"
+    }
+  },
+  "settingsNav": {
+    "sections": "Einstellungsbereiche",
+    "general": "Allgemein",
+    "connections": "Verbindungen",
+    "automation": "Automatisierung",
+    "notifications": "Benachrichtigungen",
+    "system": "System",
+    "media": "Mediaserver & Trakt",
+    "status": "Status & Protokolle",
+    "search": "Einstellungen durchsuchen",
+    "find": "Suchen",
+    "shortcut": "Strg K",
+    "close": "Schließen",
+    "empty": "Kein passender Bereich gefunden.",
+    "hints": {
+      "appearance": "Sprache, helles oder dunkles Design und Spoilerschutz",
+      "sonarr": "Instanzen, Webhooks und manueller Abgleich",
+      "media": "Emby, Jellyfin, Plex und Trakt verbinden und festlegen, wessen Wiedergaben zählen",
+      "sources": "Metadaten und News von AniList, TMDB, TVmaze und weiteren Anbietern",
+      "rules": "Serien automatisch folgen, Specials berücksichtigen und Abgleichintervall festlegen",
+      "calendar": "Termine auswählen und den iCal-Feed abonnieren",
+      "channels": "Discord, Telegram, Pushover und weitere Apprise-Kanäle mit Ruhezeiten",
+      "system": "Version, Datenbank, Zeitplan, API-Schlüssel und Logs"
+    },
+    "keywords": {
+      "appearance": "theme dark light modus farbschema deutsch english language",
+      "sonarr": "api key schlüssel synchronisieren sync instanz",
+      "media": "kodi watchlist merkliste gesehen benutzer schreiben zurückschreiben login",
+      "sources": "datenquellen trakt animeschedule jikan mal google news crunchyroll livechart",
+      "rules": "benachrichtigung neue staffeln überwachen nachmelden stabilität",
+      "calendar": "kalender abonnement feed ics folgen finale",
+      "channels": "benachrichtigungen notifications nachrichten webhook bot test",
+      "system": "protokoll log scheduler jobs diagnose"
     }
   }
 }

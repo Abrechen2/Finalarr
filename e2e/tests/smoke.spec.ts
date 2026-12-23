@@ -42,7 +42,7 @@ test('onboarding to a delivered report', async ({ page, request }) => {
   await request.post(`${SONARR}/_control/files`, {
     data: { series: 1, season: 3, files: Array.from({ length: 20 }, (_, i) => i + 1) },
   })
-  await page.goto('/settings')
+  await page.goto('/settings?tab=sonarr')
   await page.getByRole('button', { name: 'Jetzt abgleichen' }).click()
 
   // The report shows up in the log and reaches the channel.
@@ -68,7 +68,10 @@ test('mobile navigation and settings fit small screens', async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
     await page.goto('/watch')
     await page.getByText('Mehr', { exact: true }).click()
-    await page.getByRole('navigation').getByRole('link', { name: 'Einstellungen' }).click()
+    await page
+      .getByRole('navigation', { name: 'Hauptnavigation' })
+      .getByRole('link', { name: 'Einstellungen' })
+      .click()
     await expect(page.getByRole('heading', { name: 'Einstellungen' })).toBeVisible()
     await page.getByRole('combobox', { name: 'Einstellungen' }).selectOption('media')
     await page.getByText('Trakt verbinden oder erneut anmelden').click()
@@ -110,7 +113,14 @@ test('Trakt previews the account before enabling sync', async ({ page }) => {
     if (action === 'confirm') confirmation = route.request().postDataJSON()
     return route.fulfill({ json: {} })
   })
-  await page.goto('/settings?tab=media')
+  await page.goto('/settings')
+  await expect(page.getByRole('button', { name: 'Einstellungen durchsuchen' })).toBeVisible()
+  await page.keyboard.press('Control+k')
+  const search = page.getByRole('searchbox')
+  await search.fill('Kodi')
+  await search.press('Enter')
+  await expect(page).toHaveURL(/tab=media/)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByText('Trakt verbinden oder erneut anmelden').click()
   await page.getByLabel('Client ID', { exact: true }).fill('mock')
   await page.getByLabel('Client Secret').fill('mock')
