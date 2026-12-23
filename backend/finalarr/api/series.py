@@ -7,6 +7,7 @@ import binascii
 import json
 from datetime import UTC, datetime
 from typing import Any, Literal
+from urllib.parse import quote
 
 from flask import Blueprint, current_app, request
 from flask.typing import ResponseReturnValue
@@ -20,6 +21,8 @@ from finalarr.db.models import (
     FOLLOW_MODES,
     AnilistMapping,
     Episode,
+    MediaServer,
+    MediaUser,
     Season,
     Series,
     SonarrInstance,
@@ -87,12 +90,22 @@ def counted(series: Series, season: Season) -> list[Episode]:
 
 
 def season_summary(series: Series, season: Season) -> dict[str, Any]:
+    episodes = counted(series, season)
+    now = datetime.now(UTC)
     return {
         "id": season.id,
         "number": season.number,
         "state": season.state,
         "expected": season.expected_count,
-        "have": sum(1 for e in counted(series, season) if e.has_file),
+        "have": sum(1 for e in episodes if e.has_file),
+        "missing": sum(
+            1
+            for e in episodes
+            if not e.has_file
+            and e.air_date_utc
+            and (e.air_date_utc if e.air_date_utc.tzinfo else e.air_date_utc.replace(tzinfo=UTC))
+            <= now
+        ),
         "disputed": season.disputed,
     }
 
@@ -150,6 +163,35 @@ def _anilist_by_season(series: Series) -> dict[int, tuple[list[int], bool]]:
     return result
 
 
+def _library_links(s: Session, series: Series) -> list[dict[str, str]]:
+    links: list[dict[str, str]] = []
+    if not series.tvdb_id:
+        return links
+    for server in s.scalars(
+        select(MediaServer).where(
+            MediaServer.enabled.is_(True),
+            MediaServer.users.any(MediaUser.selected.is_(True)),
+            MediaServer.kind != "trakt",
+        )
+    ):
+        keys = json.loads(server.library_keys_json)
+        key = keys.get(str(series.tvdb_id))
+        if not key:
+            continue
+        key = quote(key, safe="")
+        if server.kind == "plex":
+            if not keys.get("machine"):
+                continue
+            machine = quote(keys["machine"], safe="")
+            path = f"/web/index.html#!/server/{machine}/details?key=%2Flibrary%2Fmetadata%2F{key}"
+        elif server.kind == "jellyfin":
+            path = f"/web/#/details?id={key}"
+        else:
+            path = f"/web/index.html#!/item?id={key}"
+        links.append({"name": server.name, "url": server.url.rstrip("/") + path})
+    return links
+
+
 def series_detail(series: Series) -> dict[str, Any]:
     session = object_session(series)
     specials = session is None or bool(load_settings(session)["specials_enabled"])
@@ -159,6 +201,7 @@ def series_detail(series: Series) -> dict[str, Any]:
     if session is not None:
         body["waiting"] = waiting_state(session, series, datetime.now(UTC))
         body["watch"] = series_watch(session, series)
+        body["library_links"] = _library_links(session, series)
     body["details"] = {
         "overview": series.overview,
         "network": series.network,

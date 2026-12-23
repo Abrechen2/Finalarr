@@ -1,5 +1,8 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { apiFetch } from '../lib/api'
+import { useLocation, useSearchParams } from 'react-router'
+import { rememberScroll, useRestoreScroll } from '../lib/scroll'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { PageTitle } from '../components/EmptyState'
@@ -33,6 +36,8 @@ function label(entry: CalendarEntry, t: (key: string) => string) {
 
 function Chip({ entry, locale }: { entry: CalendarEntry; locale: string }) {
   const { t } = useTranslation()
+  const loc = useLocation()
+  const from = loc.pathname + loc.search
   const time = entry.all_day
     ? ''
     : new Date(entry.start).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
@@ -67,7 +72,12 @@ function Chip({ entry, locale }: { entry: CalendarEntry; locale: string }) {
     </span>
   )
   return entry.series_id ? (
-    <Link to={`/series/${entry.series_id}`} aria-label={text}>
+    <Link
+      state={{ from }}
+      onClick={() => rememberScroll(from)}
+      to={`/series/${entry.series_id}`}
+      aria-label={text}
+    >
       {body}
     </Link>
   ) : (
@@ -79,9 +89,21 @@ export function CalendarPage() {
   const { t, i18n } = useTranslation()
   const locale = i18n.language === 'en' ? 'en-GB' : 'de-DE'
   const now = new Date()
-  const [[year, month], setMonth] = useState<[number, number]>([now.getFullYear(), now.getMonth()])
+  const [params, setParams] = useSearchParams()
+  const value = params.get('month') ?? ''
+  const [year, month] = /^\d{4}-(0[1-9]|1[0-2])$/.test(value)
+    ? [Number(value.slice(0, 4)), Number(value.slice(5)) - 1]
+    : [now.getFullYear(), now.getMonth()]
+  const setMonth = ([y, m]: [number, number]) =>
+    setParams({ month: y + '-' + pad(m + 1) }, { replace: true })
+  const loc = useLocation()
+  const next = useQuery({
+    queryKey: ['calendar', 'next-finale'],
+    queryFn: () => apiFetch<{ start: string | null }>('/api/v1/calendar/next-finale'),
+  })
   const days = monthGrid(year, month)
   const calendar = useCalendar(dayKey(days[0]), dayKey(days[days.length - 1]))
+  useRestoreScroll(loc.pathname + loc.search, calendar.isSuccess)
   const byDay = groupByDay(calendar.data?.entries ?? [])
   const today = dayKey(now)
   const monthDays = days.filter((d) => d.getMonth() === month)
@@ -95,7 +117,7 @@ export function CalendarPage() {
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <PageTitle>{t('calendar.title')}</PageTitle>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             aria-label={t('calendar.previous')}
@@ -124,6 +146,20 @@ export function CalendarPage() {
           </button>
         </div>
       </div>
+      {next.data?.start && (
+        <button
+          className="mb-3 text-sm font-medium text-accent"
+          onClick={() => {
+            const when = new Date(next.data!.start!)
+            setMonth([when.getFullYear(), when.getMonth()])
+          }}
+        >
+          {t('view.jump')} · {next.data.start.slice(0, 10)}
+        </button>
+      )}
+      {calendar.isSuccess && monthDays.every((day) => !byDay[dayKey(day)]) && (
+        <p className="mt-4 text-sm text-muted">{t('calendar.empty')}</p>
+      )}
       {calendar.isError && (
         <p role="alert" className="text-sm text-bad">
           {errorText(t, calendar.error)}
@@ -178,9 +214,6 @@ export function CalendarPage() {
             </li>
           ))}
       </ol>
-      {calendar.isSuccess && monthDays.every((day) => !byDay[dayKey(day)]) && (
-        <p className="mt-4 text-sm text-muted">{t('calendar.empty')}</p>
-      )}
     </>
   )
 }

@@ -1,4 +1,5 @@
 import { Search } from 'lucide-react'
+import { usePreference } from '../lib/preferences'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useSearchParams } from 'react-router'
@@ -89,7 +90,7 @@ function FilterSelect({
   )
 }
 
-function SeriesRow({ series }: { series: SeriesSummary }) {
+function SeriesRow({ series, compact }: { series: SeriesSummary; compact: boolean }) {
   const { t } = useTranslation()
   const location = useLocation()
   const listUrl = location.pathname + location.search
@@ -104,7 +105,7 @@ function SeriesRow({ series }: { series: SeriesSummary }) {
   ].filter(Boolean)
   return (
     <li className="flex min-w-0 gap-3 rounded-card border border-line bg-surface p-3">
-      <Poster url={series.poster_url} />
+      {!compact && <Poster url={series.poster_url} />}
       <div className="min-w-0 flex-1">
         <div className="flex items-start gap-2">
           <Link
@@ -123,18 +124,22 @@ function SeriesRow({ series }: { series: SeriesSummary }) {
             compact
           />
         </div>
-        <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
-          <span>{meta.join(' · ')}</span>
-          {series.followed && series.anilist_resolution === 'unresolved' && (
-            <span title={t('anilist.missingHint')} className="text-warn">
-              {t('anilist.missing')}
-            </span>
-          )}
-          {(series.anilist_resolution === 'auto' || series.anilist_resolution === 'manual') && (
-            <span>{t('anilist.badge')}</span>
-          )}
-          {series.followed && series.follow_mode === 'auto' && <span>{t('watch.badgeAuto')}</span>}
-        </p>
+        {!compact && (
+          <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
+            <span>{meta.join(' · ')}</span>
+            {series.followed && series.anilist_resolution === 'unresolved' && (
+              <span title={t('anilist.missingHint')} className="text-warn">
+                {t('anilist.missing')}
+              </span>
+            )}
+            {(series.anilist_resolution === 'auto' || series.anilist_resolution === 'manual') && (
+              <span>{t('anilist.badge')}</span>
+            )}
+            {series.followed && series.follow_mode === 'auto' && (
+              <span>{t('watch.badgeAuto')}</span>
+            )}
+          </p>
+        )}
         <SeriesChips series={series} />
         {series.followed && current && (
           <div className="mt-2">
@@ -183,6 +188,10 @@ function Segmented<T extends string>({
 export function SeriesPage() {
   const { t } = useTranslation()
   const [params, setParams] = useSearchParams()
+  const [compact, setCompact] = usePreference('compact', false)
+  const [saved, setSaved] = usePreference('filters', '')
+  const filters = saved.split('\n').filter(Boolean)
+  const current = params.toString()
   const filter = readFilter(params)
   const list = useSeriesList(filter)
   const followAll = useFollowMonitored()
@@ -222,15 +231,20 @@ export function SeriesPage() {
               ))}
             </select>
           )}
-          <button
-            type="button"
-            onClick={() => followAll.mutate(tag || undefined)}
-            disabled={followAll.isPending}
-            title={t('series.followAllHint')}
-            className="rounded-control bg-accent px-3 py-1.5 text-sm font-bold text-on-accent disabled:opacity-60"
-          >
-            {tag ? t('series.followTag') : t('series.followAll')}
-          </button>
+          {(items.length === 0 ||
+            filtered ||
+            list.hasNextPage ||
+            items.some((s) => !s.followed)) && (
+            <button
+              type="button"
+              onClick={() => followAll.mutate(tag || undefined)}
+              disabled={followAll.isPending}
+              title={t('series.followAllHint')}
+              className="rounded-control bg-accent px-3 py-1.5 text-sm font-bold text-on-accent disabled:opacity-60"
+            >
+              {tag ? t('series.followTag') : t('series.followAll')}
+            </button>
+          )}
         </div>
       </div>
       {followAll.isSuccess && (
@@ -275,6 +289,55 @@ export function SeriesPage() {
           onChange={(v) => update('follow', v)}
         />
       </div>
+      <div className="mb-3 flex flex-wrap items-center gap-4 text-xs text-muted">
+        <label>
+          <input type="checkbox" checked={compact} onChange={(e) => setCompact(e.target.checked)} />{' '}
+          {t('view.compact')}
+        </label>
+        {filtered && !filters.includes(current) && (
+          <button
+            className="text-accent"
+            onClick={() => setSaved([current, ...filters].join('\n'))}
+          >
+            {t('view.save')}
+          </button>
+        )}
+        {filters.map((value) => {
+          const f = readFilter(new URLSearchParams(value))
+          const name = [
+            f.q,
+            ...[FOLLOWED, TYPES, WATCH, FOLLOW].map((options, index) => {
+              const key = [f.followed, f.type, f.watch, f.follow][index]
+              const match = options.find(([k]) => k === key)
+              return key && match ? t(match[1]) : ''
+            }),
+          ]
+            .filter(Boolean)
+            .join(' · ')
+          return (
+            <span
+              key={value}
+              className="inline-flex max-w-full items-center rounded-control border border-line bg-surface"
+            >
+              <button
+                className="truncate p-2 aria-pressed:text-accent"
+                aria-pressed={current === value}
+                title={t('view.restore')}
+                onClick={() => setParams(value)}
+              >
+                {name}
+              </button>
+              <button
+                className="px-2 text-base"
+                aria-label={t('view.forget') + ' ' + name}
+                onClick={() => setSaved(filters.filter((item) => item !== value).join('\n'))}
+              >
+                ×
+              </button>
+            </span>
+          )
+        })}
+      </div>
       {list.isError && (
         <p role="alert" className="text-sm text-bad">
           {t(errorKey(list.error))}
@@ -289,7 +352,7 @@ export function SeriesPage() {
         ))}
       <ul className="grid grid-cols-[minmax(0,1fr)] gap-2 min-[1400px]:grid-cols-2">
         {items.map((series) => (
-          <SeriesRow key={series.id} series={series} />
+          <SeriesRow compact={compact} key={series.id} series={series} />
         ))}
       </ul>
       {list.hasNextPage && (

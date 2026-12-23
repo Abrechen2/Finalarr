@@ -125,7 +125,7 @@ export function SeriesDetailPage() {
   const specialsEnabled = settings.data?.specials_enabled !== false
   // Back to the list as it was: same filters (from the link) and, there, same position.
   const from = (useLocation().state as { from?: string } | null)?.from
-  const backTo = from?.startsWith('/series') ? from : '/series'
+  const backTo = from && /^\/(series|watch|calendar|events)(\?|$)/.test(from) ? from : '/series'
   useScrollToTop(String(id))
 
   if (detail.isError) {
@@ -149,7 +149,7 @@ export function SeriesDetailPage() {
         className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-ink"
       >
         <ArrowLeft size={16} aria-hidden="true" />
-        {t('series.back')}
+        {backTo.startsWith('/series') ? t('series.back') : t('view.back')}
       </Link>
       {details.fanart_url && (
         <img
@@ -162,7 +162,7 @@ export function SeriesDetailPage() {
       )}
       <div className="mb-6 flex flex-wrap gap-4">
         <Poster url={series.poster_url} size="lg" />
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-3 [overflow-wrap:anywhere] max-sm:[&_h1]:text-2xl">
           <PageTitle>{series.title}</PageTitle>
           <p className="-mt-4 text-sm text-muted">
             {[
@@ -191,34 +191,51 @@ export function SeriesDetailPage() {
               <ExternalLink size={16} aria-hidden="true" />
               {t('series.openInSonarr')}
             </a>
+            {series.library_links?.map((link) => (
+              <a
+                href={link.url}
+                key={link.name}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-card border border-line px-3 py-1.5 text-sm text-accent"
+              >
+                <ExternalLink size={16} aria-hidden="true" />
+                {link.name}
+              </a>
+            ))}
           </div>
           {!series.followed && <p className="text-sm text-muted">{t('season.notFollowed')}</p>}
           {series.followed && (
-            <fieldset>
-              <legend className="text-xs text-muted">{t('rules.series')}</legend>
-              {specialsEnabled && (
+            <details>
+              <summary className="cursor-pointer text-sm text-muted">{t('rules.series')}</summary>
+              <fieldset>
+                <legend className="sr-only">{t('rules.series')}</legend>
+                {specialsEnabled && (
+                  <Toggle
+                    label={t('rules.includeSpecials')}
+                    checked={series.include_specials}
+                    disabled={patch.isPending}
+                    onChange={(include_specials) =>
+                      patch.mutate({ id: series.id, include_specials })
+                    }
+                  />
+                )}
                 <Toggle
-                  label={t('rules.includeSpecials')}
-                  checked={series.include_specials}
+                  label={t('rules.respectMonitoring')}
+                  checked={series.respect_monitoring}
                   disabled={patch.isPending}
-                  onChange={(include_specials) => patch.mutate({ id: series.id, include_specials })}
+                  onChange={(respect_monitoring) =>
+                    patch.mutate({ id: series.id, respect_monitoring })
+                  }
                 />
-              )}
-              <Toggle
-                label={t('rules.respectMonitoring')}
-                checked={series.respect_monitoring}
-                disabled={patch.isPending}
-                onChange={(respect_monitoring) =>
-                  patch.mutate({ id: series.id, respect_monitoring })
-                }
-              />
-              <Toggle
-                label={t('calendar.seriesSwitch')}
-                checked={series.calendar}
-                disabled={patch.isPending}
-                onChange={(calendar) => patch.mutate({ id: series.id, calendar })}
-              />
-            </fieldset>
+                <Toggle
+                  label={t('calendar.seriesSwitch')}
+                  checked={series.calendar}
+                  disabled={patch.isPending}
+                  onChange={(calendar) => patch.mutate({ id: series.id, calendar })}
+                />
+              </fieldset>
+            </details>
           )}
         </div>
       </div>
@@ -229,7 +246,10 @@ export function SeriesDetailPage() {
           <WatchPanel series={series} />
           <SeriesExtras seriesId={series.id} title={series.title} />
         </div>
-        <SeriesNews seriesId={series.id} />
+        <details className="mb-4 self-start rounded-card border border-line bg-surface p-4">
+          <summary className="cursor-pointer font-bold">{t('view.news')}</summary>
+          <SeriesNews seriesId={series.id} />
+        </details>
       </div>
       <div className="flex flex-col gap-3">
         {seasons.map((season) => (

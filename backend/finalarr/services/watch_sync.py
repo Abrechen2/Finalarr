@@ -22,6 +22,8 @@ from finalarr.db.session import Database
 from finalarr.services.reconcile_queue import enqueue
 from finalarr.services.settings_store import load_settings
 from finalarr.sources.media import MediaClient, MediaError, WatchedItem, client_for
+from finalarr.sources.media.plex import PlexClient
+from finalarr.sources.media.trakt import TraktAccount
 
 log = logging.getLogger(__name__)
 
@@ -31,8 +33,19 @@ OnFollow = Callable[[Session, list[m.Series]], None]
 Key = tuple[int, int, int]  # series id, season, episode
 
 
-def default_client_factory(box: SecretBox) -> ClientFactory:
+def default_client_factory(box: SecretBox, db: Database) -> ClientFactory:
     def build(server: m.MediaServer) -> MediaClient:
+        if server.kind == "trakt":
+
+            def persist(value: str) -> None:
+                with db.session() as s:
+                    saved = s.get_one(m.MediaServer, server.id)
+                    if saved.token_enc != server.token_enc:
+                        raise MediaError("Account changed")
+                    saved.token_enc = box.encrypt(value)
+                    s.commit()
+
+            return TraktAccount(json.loads(box.decrypt(server.token_enc)), persist)
         return client_for(server.kind, server.url, box.decrypt(server.token_enc))
 
     return build
@@ -48,7 +61,7 @@ class WatchSync:
         on_follow: OnFollow | None = None,
     ) -> None:
         self._db = db
-        self._client_factory = client_factory or default_client_factory(box)
+        self._client_factory = client_factory or default_client_factory(box, db)
         self._clock = clock
         self._on_follow = on_follow
 
@@ -72,15 +85,36 @@ class WatchSync:
         try:
             client = self._client_factory(server)
             users = client.users()
+            watchlist = client.watchlist() if isinstance(client, TraktAccount) else []
+            if server.kind == "trakt" and selected and selected != {u.remote_id for u in users}:
+                raise MediaError("Trakt account changed")
             watched = {
                 u.remote_id: client.watched(u.remote_id) for u in users if u.remote_id in selected
             }
+            keys = {
+                str(item.series_tvdb): item.library_key
+                for items in watched.values()
+                for item in items
+                if item.series_tvdb and item.library_key
+            }
+            if keys and isinstance(client, PlexClient):
+                try:
+                    keys["machine"] = client.machine_id()
+                except MediaError:
+                    keys.clear()
         except (MediaError, SecretDecryptError) as error:
             log.warning("Media server %s: %s", server_id, error)
             self._mark(server_id, str(error))
             return
         with self._db.session() as s:
-            server = s.get_one(m.MediaServer, server_id)
+            current = s.get(m.MediaServer, server_id)
+            if current is None or not current.enabled:
+                return
+            server = current
+            if selected != {u.remote_id for u in server.users if u.selected}:
+                return
+            server.library_keys_json = json.dumps(keys)
+            server.watchlist_json = json.dumps(watchlist)
             _store_users(server, {u.remote_id: u.name for u in users})
             s.flush()
             by_tvdb = _series_by_tvdb(s)
@@ -92,7 +126,9 @@ class WatchSync:
                 if user.remote_id in watched:
                     rows, missing = _rows(watched[user.remote_id], by_tvdb)
                     unmatched |= missing
-                    first_seen = None if user.baseline_at is None else today
+                    first_seen = (
+                        None if user.baseline_at is None or server.kind == "trakt" else today
+                    )
                     rows = {
                         key: on or previous.get(key) or (None if key in previous else first_seen)
                         for key, on in rows.items()
@@ -199,6 +235,17 @@ def auto_follow(s: Session, now: datetime) -> list[m.Series]:
     recent = (
         select(m.WatchedEpisode.series_id)
         .where(m.WatchedEpisode.season_number > 0, m.WatchedEpisode.watched_on >= since)
+        .where(
+            m.WatchedEpisode.user_id.in_(
+                select(m.MediaUser.id)
+                .join(m.MediaServer)
+                .where(
+                    m.MediaServer.allow_follow.is_(True),
+                    m.MediaServer.enabled.is_(True),
+                    m.MediaUser.selected.is_(True),
+                )
+            )
+        )
         .group_by(m.WatchedEpisode.series_id, m.WatchedEpisode.user_id)
         .having(func.count() >= int(values["auto_follow_min_episodes"]))
     )

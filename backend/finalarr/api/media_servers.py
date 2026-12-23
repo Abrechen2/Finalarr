@@ -1,8 +1,9 @@
-"""Media servers (Emby, Jellyfin, Plex): connect, pick users, see sync status."""
+"""Media servers and Trakt accounts: connect, pick users, see sync status."""
 
 from __future__ import annotations
 
 import json
+import time
 from typing import Any, Literal
 
 from flask import Blueprint, current_app
@@ -13,9 +14,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from finalarr.api.common import ApiProblem, database, not_found, parse_body, secrets
-from finalarr.crypto import mask
-from finalarr.db.models import MediaServer, MediaUser, WatchedEpisode
+from finalarr.crypto import SecretDecryptError, mask
+from finalarr.db.models import MediaServer, MediaUser, Series, WatchedEpisode
+from finalarr.services.watch_sync import _rows, _series_by_tvdb
 from finalarr.sources.media import MediaClient, MediaError, client_for
+from finalarr.sources.media.trakt import TraktAccount, oauth
 from finalarr.sources.sonarr import validate_base_url
 
 bp = Blueprint("media_servers", __name__, url_prefix="/api/v1/media-servers")
@@ -48,6 +51,7 @@ class ServerTest(ConnectionIn):
 
 
 class ServerPatch(_Url):
+    allow_follow: StrictBool | None = None
     name: str | None = Field(default=None, min_length=1, max_length=100)
     url: str | None = None
     token: str | None = Field(default=None, min_length=1, max_length=500)
@@ -87,7 +91,8 @@ def serialize(s: Session, server: MediaServer, version: str | None = None) -> di
         "kind": server.kind,
         "name": server.name,
         "url": server.url,
-        "token": mask(secrets().decrypt(server.token_enc)),
+        "allow_follow": server.allow_follow,
+        "token": "***" if server.kind == "trakt" else mask(secrets().decrypt(server.token_enc)),
         "enabled": server.enabled,
         "version": version,
         "last_sync_at": server.last_sync_at.isoformat() if server.last_sync_at else None,
@@ -165,6 +170,17 @@ def patch_server(server_id: int) -> ResponseReturnValue:
     body = parse_body(ServerPatch)
     with database().session() as s:
         server = _load(s, server_id)
+        if (
+            server.kind == "trakt"
+            and body.allow_follow is not None
+            and body.model_fields_set == {"allow_follow"}
+        ):
+            server.allow_follow = body.allow_follow
+            _commit(s)
+            _nudge()
+            return serialize(s, server)
+        if server.kind == "trakt":
+            raise ApiProblem(400, "validation", "Reconnect through Trakt")
         if body.url is not None and body.url != server.url and body.token is None:
             # The stored token must never go to an address it was not given for.
             # "token" names the form field (Bandit B105 false positive).
@@ -218,3 +234,134 @@ def sync_server(server_id: int) -> ResponseReturnValue:
         _load(s, server_id)
     _nudge()
     return {"queued": True}, 202
+
+
+class DeviceIn(BaseModel):
+    client_id: str = Field(min_length=1, max_length=256)
+    client_secret: str = Field(min_length=1, max_length=256)
+
+
+class TicketIn(BaseModel):
+    ticket: str = Field(max_length=8192)
+
+
+class ConfirmIn(TicketIn):
+    follow: StrictBool = False
+
+
+def _ticket(kind: str, data: dict[str, Any]) -> str:
+    return secrets().encrypt(json.dumps({"purpose": "trakt-" + kind, "data": data}))
+
+
+def _read_ticket(body: TicketIn, kind: str) -> dict[str, Any]:
+    try:
+        value = json.loads(secrets().decrypt(body.ticket))
+        if value["purpose"] == "trakt-" + kind and value["data"]["expires"] > time.time():
+            data: dict[str, Any] = value["data"]
+            return data
+    except (SecretDecryptError, KeyError, ValueError, TypeError):
+        pass
+    raise ApiProblem(400, "validation", "Expired Trakt login")
+
+
+@bp.post("/trakt/device")
+def device() -> ResponseReturnValue:
+    body = parse_body(DeviceIn)
+    try:
+        codes = oauth("device/code", client_id=body.client_id)
+    except MediaError as e:
+        raise ApiProblem(502, "media_unreachable", str(e)) from None
+    return {
+        "ticket": _ticket("device", {**body.model_dump(), **codes}),
+        **{key: codes[key] for key in ("url", "user_code", "interval", "expires")},
+    }
+
+
+@bp.post("/trakt/preview")
+def preview() -> ResponseReturnValue:
+    codes = _read_ticket(parse_body(TicketIn), "device")
+    try:
+        auth = oauth(
+            "device/token",
+            code=codes["code"],
+            client_id=codes["client_id"],
+            client_secret=codes["client_secret"],
+        )
+    except MediaError as e:
+        if str(e) == "Trakt HTTP 400":
+            return {"pending": True}
+        if str(e) == "Trakt HTTP 429":
+            return {"pending": True, "slow": True}
+        raise ApiProblem(502, "media_unreachable", str(e)) from None
+    try:
+        account = TraktAccount(auth)
+        user = account.users()[0]
+        watched = account.watched(user.remote_id)
+        listed = account.watchlist()
+    except MediaError as e:
+        raise ApiProblem(502, "media_unreachable", str(e)) from None
+    with database().session() as s:
+        rows, missing = _rows(watched, _series_by_tvdb(s))
+        ids = {k[0] for k in rows}
+        names = list(
+            s.scalars(select(Series.title).where(Series.id.in_(ids)).order_by(Series.title))
+        )
+    return {
+        "ticket": _ticket(
+            "confirm",
+            {"expires": time.time() + 600, "auth": auth, "id": user.remote_id, "name": user.name},
+        ),
+        "name": user.name,
+        "matched": names,
+        "episodes": len(rows),
+        "missing": sorted(missing),
+        "listed": len(listed),
+    }
+
+
+@bp.post("/trakt/confirm")
+def confirm() -> ResponseReturnValue:
+    body = parse_body(ConfirmIn)
+    info = _read_ticket(body, "confirm")
+    with database().session() as s:
+        server = s.scalar(
+            select(MediaServer)
+            .join(MediaUser)
+            .where(MediaServer.kind == "trakt", MediaUser.remote_id == info["id"])
+        )
+        if server is None:
+            server = MediaServer(
+                kind="trakt",
+                url="https://api.trakt.tv",
+                name="Trakt · " + info["name"],
+                users=[MediaUser(remote_id=info["id"], name=info["name"], selected=True)],
+            )
+            s.add(server)
+        server.enabled = True
+        server.users[0].selected = True
+        server.allow_follow = body.follow
+        server.token_enc = secrets().encrypt(json.dumps(info["auth"]))
+        _commit(s)
+        result = serialize(s, server)
+    _nudge()
+    return result
+
+
+@bp.get("/trakt/watchlist")
+def watchlist() -> ResponseReturnValue:
+    with database().session() as s:
+        library = _series_by_tvdb(s)
+        return {
+            "shows": [
+                {
+                    **show,
+                    "ids": library.get(show["tvdb"], []),
+                    "user": user.name,
+                    "user_id": user.id,
+                }
+                for server in s.scalars(select(MediaServer).where(MediaServer.kind == "trakt"))
+                for user in server.users
+                if user.selected
+                for show in json.loads(server.watchlist_json)
+            ]
+        }

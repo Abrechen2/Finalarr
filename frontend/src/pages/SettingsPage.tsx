@@ -1,3 +1,5 @@
+import { useSearchParams } from 'react-router'
+import { usePreference } from '../lib/preferences'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageTitle } from '../components/EmptyState'
@@ -58,7 +60,6 @@ const TABS = [
   'appearance',
   'system',
 ] as const
-type Tab = (typeof TABS)[number]
 const TAB_LABEL = {
   sonarr: 'settings.tabSonarr',
   media: 'settings.tabMedia',
@@ -82,12 +83,29 @@ const PANELS = {
 
 export function SettingsPage() {
   const { t } = useTranslation()
-  const [tab, setTab] = useState<Tab>('sonarr')
+  const [params, setParams] = useSearchParams()
+  const tab = TABS.find((v) => v === params.get('tab')) ?? 'sonarr'
+  const setTab = (tab: string) => setParams({ tab }, { replace: true })
   const Panel = PANELS[tab]
   return (
     <>
       <PageTitle>{t('settings.title')}</PageTitle>
-      <div role="tablist" className="mb-4 flex gap-1 border-b border-line">
+      <select
+        aria-label={t('settings.title')}
+        className="mb-4 w-full rounded-control border border-line bg-surface p-3 min-[900px]:hidden"
+        value={tab}
+        onChange={(e) => setTab(e.target.value)}
+      >
+        {TABS.map((v) => (
+          <option key={v} value={v}>
+            {t(TAB_LABEL[v])}
+          </option>
+        ))}
+      </select>
+      <div
+        role="tablist"
+        className="mb-4 hidden flex-wrap gap-1 border-b border-line min-[900px]:flex"
+      >
         {TABS.map((value) => (
           <button
             key={value}
@@ -114,6 +132,7 @@ export function SettingsPage() {
 
 function AppearanceSettings() {
   const { t, i18n } = useTranslation()
+  const [spoilers, setSpoilers] = usePreference('hideSpoilers', false)
   const [theme, setTheme] = useState<Theme>(storedTheme)
 
   return (
@@ -139,6 +158,14 @@ function AppearanceSettings() {
           label={(option) => (option === 'de' ? 'Deutsch' : 'English')}
           onChange={(option) => void i18n.changeLanguage(option)}
         />
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={spoilers}
+            onChange={(e) => setSpoilers(e.target.checked)}
+          />
+          {t('view.spoilers')}
+        </label>
       </section>
     </>
   )

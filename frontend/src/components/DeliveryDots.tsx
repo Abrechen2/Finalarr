@@ -9,7 +9,7 @@ export function DeliveryDots({ deliveries }: { deliveries: DeliveryView[] }) {
     return <span className="text-xs text-muted">{t('events.noDelivery')}</span>
   }
   return (
-    <ul className="flex gap-1.5">
+    <ul className="flex flex-wrap gap-1.5">
       {deliveries.map((d) => {
         const label = `${d.channel_name}: ${t(`delivery.${d.status}`)}${d.last_error ? ` (${d.last_error})` : ''}`
         return (
@@ -17,8 +17,11 @@ export function DeliveryDots({ deliveries }: { deliveries: DeliveryView[] }) {
             key={d.id}
             title={label}
             aria-label={label}
-            className={`h-2.5 w-2.5 rounded-full ${TONE[d.status]}`}
-          />
+            className="flex items-center gap-1.5 text-xs text-muted [overflow-wrap:anywhere]"
+          >
+            <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${TONE[d.status]}`} />
+            {label}
+          </li>
         )
       })}
     </ul>

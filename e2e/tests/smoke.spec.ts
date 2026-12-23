@@ -36,7 +36,9 @@ test('onboarding to a delivered report', async ({ page, request }) => {
   await expect(page.getByRole('heading', { name: 'Übersicht' })).toBeVisible()
 
   // Wait until the followed series had their silent baseline, then add files.
-  await expect(page.getByText('That Time I Got Reincarnated as a Slime').first()).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText('That Time I Got Reincarnated as a Slime').first()).toBeVisible({
+    timeout: 30_000,
+  })
   await request.post(`${SONARR}/_control/files`, {
     data: { series: 1, season: 3, files: Array.from({ length: 20 }, (_, i) => i + 1) },
   })
@@ -55,4 +57,68 @@ test('onboarding to a delivered report', async ({ page, request }) => {
   await page.reload()
   const row = page.getByRole('listitem').filter({ hasText: /S03 E19–E20 verfügbar/ })
   await expect(row.getByLabel(/Webhook: gesendet/)).toBeVisible()
+})
+
+test('mobile navigation and settings fit small screens', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('API-Schlüssel').fill(KEY)
+  await page.getByRole('button', { name: 'Anmelden' }).click()
+  await expect(page.getByRole('heading', { name: 'Übersicht' })).toBeVisible()
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/watch')
+    await page.getByText('Mehr', { exact: true }).click()
+    await page.getByRole('navigation').getByRole('link', { name: 'Einstellungen' }).click()
+    await expect(page.getByRole('heading', { name: 'Einstellungen' })).toBeVisible()
+    await page.getByRole('combobox', { name: 'Einstellungen' }).selectOption('media')
+    await page.getByText('Trakt verbinden oder erneut anmelden').click()
+    await expect(page.getByLabel('Client ID', { exact: true })).toBeVisible()
+    await expect(page).toHaveURL(/tab=media/)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  }
+})
+
+test('Trakt previews the account before enabling sync', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('API-Schlüssel').fill(KEY)
+  await page.getByRole('button', { name: 'Anmelden' }).click()
+  await expect(page.getByRole('heading', { name: 'Übersicht' })).toBeVisible()
+  let confirmation: unknown
+  await page.route('**/api/v1/media-servers/trakt/*', async (route) => {
+    const action = route.request().url().split('/').pop()
+    if (action === 'device')
+      return route.fulfill({
+        json: {
+          ticket: 'pending',
+          user_code: 'TEST-CODE',
+          url: 'https://auth.trakt.tv/activate',
+          interval: 0.25,
+          expires: Date.now() / 1000 + 120,
+        },
+      })
+    if (action === 'preview')
+      return route.fulfill({
+        json: {
+          ticket: 'approved',
+          name: 'Kodi user',
+          matched: ['Severance'],
+          missing: ['Other'],
+          episodes: 10,
+          listed: 2,
+        },
+      })
+    if (action === 'confirm') confirmation = route.request().postDataJSON()
+    return route.fulfill({ json: {} })
+  })
+  await page.goto('/settings?tab=media')
+  await page.getByText('Trakt verbinden oder erneut anmelden').click()
+  await page.getByLabel('Client ID', { exact: true }).fill('mock')
+  await page.getByLabel('Client Secret').fill('mock')
+  await page.getByRole('button', { name: 'Gerätecode anfordern' }).click()
+  await expect(page.getByText('TEST-CODE')).toBeVisible()
+  await expect(page.getByText('Kodi user')).toBeVisible()
+  expect(confirmation).toBeUndefined()
+  await page.getByRole('button', { name: 'Abgleich aktivieren' }).click()
+  await expect(page.getByText(/Verbunden. Der Abgleich läuft/)).toBeVisible()
+  expect(confirmation).toEqual({ ticket: 'approved', follow: false })
 })

@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
-from sqlalchemy import Select, and_, case, exists, func, or_, select
+from sqlalchemy import Select, and_, case, exists, func, or_, select, true
 from sqlalchemy.orm import Session, aliased
 
 from finalarr.db import models as m
@@ -223,6 +223,24 @@ def continue_watching(s: Session, limit: int = CONTINUE_LIMIT) -> list[dict[str,
     result = []
     for series, last_watched in rows:
         unwatched, first = _next(s, series.id)
+        gap = s.execute(
+            select(m.Season.number, m.Episode.number)
+            .join(m.Season)
+            .where(
+                m.Season.series_id == series.id,
+                m.Season.number > 0,
+                m.Season.number * EPISODE_ORDER + m.Episode.number > _furthest(m.Season.series_id),
+                m.Episode.has_file.is_(False),
+                m.Episode.monitored.is_(True) if series.respect_monitoring else true(),
+            )
+            .order_by(m.Season.number, m.Episode.number)
+            .limit(1)
+        ).first()
+        blocked = (
+            gap is not None
+            and first is not None
+            and tuple(gap) < (first["season"], first["episode"])
+        )
         result.append(
             {
                 "series_id": series.id,
@@ -230,6 +248,7 @@ def continue_watching(s: Session, limit: int = CONTINUE_LIMIT) -> list[dict[str,
                 "poster_url": image_path(series, "poster"),
                 "unwatched": unwatched,
                 "next": first,
+                **({"gap": {"season": gap[0], "episode": gap[1]}} if blocked and gap else {}),
                 "last_watched": last_watched.isoformat() if last_watched else None,
                 "finale": next_finale(s, series.id),
             }

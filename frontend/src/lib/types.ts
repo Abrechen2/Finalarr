@@ -7,6 +7,7 @@ export interface SeasonSummary {
   state: SeasonState
   expected: number | null
   have: number
+  missing?: number
   disputed: boolean
 }
 
@@ -119,6 +120,7 @@ export interface WaitingState {
 }
 
 export interface SeriesDetail extends Omit<SeriesSummary, 'seasons'> {
+  library_links?: { name: string; url: string }[]
   sonarr_url: string
   seasons: SeasonDetail[]
   details?: SeriesDetails

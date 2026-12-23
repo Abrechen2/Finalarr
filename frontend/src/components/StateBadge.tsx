@@ -5,7 +5,7 @@ import type { SeasonState } from '../lib/types'
 const TONE: Record<SeasonState | 'disputed', string> = {
   unknown: 'border-line text-muted',
   scheduled: 'border-line text-muted',
-  airing: 'border-accent text-accent',
+  airing: 'border-line text-muted',
   aired: 'border-sky text-sky',
   complete: 'border-gold text-gold',
   disputed: 'border-bad text-bad',
@@ -22,6 +22,7 @@ export function StateBadge({
   const key = disputed ? 'disputed' : state
   return (
     <span className={`inline-block rounded-full border px-2 py-0.5 text-xs ${TONE[key]}`}>
+      {disputed && <span aria-hidden="true">⚠ </span>}
       {t(`state.${key}`)}
     </span>
   )

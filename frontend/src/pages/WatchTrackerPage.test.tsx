@@ -89,6 +89,32 @@ test('without a media server it points to the settings', async () => {
     'GET /api/v1/watch/series?state=all&sort=recent': { body: [] },
   })
   renderWithProviders(<WatchTrackerPage />)
-  expect(await screen.findByText(/Verbinde Emby, Jellyfin oder Plex/)).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Einstellungen' })).toHaveAttribute('href', '/settings')
+  expect(await screen.findByText(/Verbinde Trakt, Emby, Jellyfin oder Plex/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Einstellungen' })).toHaveAttribute(
+    'href',
+    '/settings?tab=media',
+  )
+})
+
+test('the watchlist keeps the viewer and separates library matches from external shows', async () => {
+  const calls = mockFetch({
+    'GET /api/v1/watch/stats?user=1': { body: stats },
+    'GET /api/v1/media-servers/trakt/watchlist': {
+      body: {
+        shows: [
+          { user_id: 1, user: 'Anna', title: 'Slime', ids: [7], trakt: 1 },
+          { user_id: 1, user: 'Anna', title: 'New show', ids: [], trakt: 2 },
+          { user_id: 2, user: 'Dennis', title: 'Other', ids: [], trakt: 3 },
+        ],
+      },
+    },
+  })
+  renderWithProviders(<WatchTrackerPage />, { route: '/watch?user=1&list=trakt' })
+  expect(await screen.findByRole('link', { name: 'Slime' })).toHaveAttribute('href', '/series/7')
+  expect(screen.getByRole('link', { name: /New show/ })).toHaveAttribute(
+    'href',
+    'https://trakt.tv/shows/2',
+  )
+  expect(screen.queryByText('Other')).toBeNull()
+  expect(calls.every((c) => !c.init?.method || c.init.method === 'GET')).toBe(true)
 })

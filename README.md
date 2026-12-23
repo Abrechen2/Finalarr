@@ -29,7 +29,7 @@ renewals, announced sequels, postponed episodes and the next air date.
 - **Shows what you are waiting for** on every series page: one sentence ("Season 3 is
   announced; the date is still open"), the next episode with a countdown, where to watch
   it, the trailer (loaded only on click) and season/episode news without merchandise.
-- **Follows what you watch**: connect Emby, Jellyfin or Plex, pick whose viewing counts, and
+- **Follows what you watch**: connect Emby, Jellyfin, Plex or [Trakt](docs/TRAKT.md), pick whose viewing counts, and
   Finalarr follows the series you actually watch — and shows who watched which episode and
   what is still unwatched. The *Watched* tab adds stats and a list of what you are behind
   on; *Watched it all* marks a whole series in one click.
@@ -104,6 +104,7 @@ check. abrechen2 receives nothing from it. What it contacts, and what it sends:
 | Who | What Finalarr sends | When |
 |---|---|---|
 | Your Sonarr | API requests with your key | always; **writes** only with *Monitor new seasons* (off by default) |
+| Trakt account | OAuth credentials, authorized profile, watched shows and show watchlist | optional read-only sync, separate from the metadata API key |
 | Your Emby / Jellyfin / Plex | requests with your token | only if you connect one; **writes** watched marks to Emby/Jellyfin only with *Write back* (off by default) |
 | Your notification channels | the messages | only the channels you add |
 | AniList, Fribb's anime-lists (GitHub), MyAnimeList via Jikan, TVmaze | TVDB/AniList ids, series titles | on by default; each can be switched off |

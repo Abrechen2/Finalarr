@@ -72,6 +72,7 @@ def test_list_sorted_with_season_summaries(api, library):
             "state": "airing",
             "expected": 4,
             "have": 2,
+            "missing": 2,
             "disputed": False,
         }
     ]
@@ -418,3 +419,30 @@ def test_specials_disappear_everywhere_when_switched_off(api, app, library):
     assert 0 not in numbers()[0] and 0 not in numbers()[1]
     api.patch("/api/v1/settings", json={"specials_enabled": True})
     assert 0 in numbers()[0]
+
+
+def test_media_links_only_for_selected_known_libraries(api, app, library):
+    import json
+
+    from sqlalchemy import select
+
+    from finalarr.db import models as m
+
+    with app.extensions["finalarr.db"].session() as s:
+        series = s.scalar(select(m.Series).limit(1))
+        series.tvdb_id = 123
+        sid = series.id
+        for kind in ("emby", "plex", "jellyfin"):
+            server = m.MediaServer(
+                kind=kind,
+                name=kind,
+                url="https://library.test",
+                token_enc="never-in-url",
+                library_keys_json=json.dumps({"123": "item/1", "machine": "plexid"}),
+            )
+            server.users.append(m.MediaUser(remote_id="abc", name="A", selected=kind != "emby"))
+            s.add(server)
+        s.commit()
+    links = api.get(f"/api/v1/series/{sid}").get_json()["library_links"]
+    assert {row["name"] for row in links} == {"plex", "jellyfin"}
+    assert all("item%2F1" in row["url"] and "never-in-url" not in row["url"] for row in links)

@@ -33,7 +33,7 @@ EVENT_TYPES = (
 )
 SERIES_TYPES = ("standard", "anime", "daily")
 CHANNEL_KINDS = ("telegram", "discord", "pushover", "webhook", "apprise")
-MEDIA_SERVER_KINDS = ("emby", "jellyfin", "plex")
+MEDIA_SERVER_KINDS = ("emby", "jellyfin", "plex", "trakt")
 # auto: followed once someone watches it; always/never: the user decided.
 FOLLOW_MODES = ("auto", "always", "never")
 DELIVERY_STATES = ("pending", "sent", "failed")
@@ -347,6 +347,9 @@ class MediaServer(Base):
     last_error: Mapped[str | None] = mapped_column(Text)
     # Titles of watched series that match no Sonarr series (JSON list), shown in the UI.
     unmatched_json: Mapped[str] = mapped_column(Text, default="[]", server_default="[]")
+    library_keys_json: Mapped[str] = mapped_column(Text, default="{}", server_default="{}")
+    watchlist_json: Mapped[str] = mapped_column(Text, default="[]", server_default="[]")
+    allow_follow: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     users: Mapped[list[MediaUser]] = relationship(

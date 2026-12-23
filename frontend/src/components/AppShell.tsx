@@ -2,6 +2,7 @@ import {
   CalendarCheck,
   CalendarDays,
   Eye,
+  Ellipsis,
   Info,
   LayoutDashboard,
   ListVideo,
@@ -27,7 +28,7 @@ const NAV = [
 
 function linkClass({ isActive }: { isActive: boolean }) {
   const base =
-    'flex flex-col items-center gap-1 px-2 text-xs min-[900px]:flex-row min-[900px]:gap-3 ' +
+    'flex flex-col items-center gap-1 px-0.5 text-xs min-[900px]:flex-row min-[900px]:gap-3 ' +
     'min-[900px]:rounded-card min-[900px]:px-3 min-[900px]:py-2 min-[900px]:text-sm'
   return isActive
     ? `${base} text-accent min-[900px]:bg-surface min-[900px]:text-ink`
@@ -57,22 +58,41 @@ export function AppShell({ children }: { children: ReactNode }) {
           aria-label={t('nav.label')}
           className="fixed inset-x-0 bottom-0 z-10 flex justify-around border-t border-line bg-bg py-2 min-[900px]:static min-[900px]:flex-col min-[900px]:justify-start min-[900px]:gap-1 min-[900px]:border-0 min-[900px]:bg-transparent min-[900px]:py-0"
         >
-          {NAV.map(({ to, key, icon: Icon, ...item }) => (
+          {NAV.map(({ to, key, icon: Icon, ...item }, index) => (
             <NavLink
               key={to}
               to={to}
               end={to === '/' || to === '/settings' || to === '/about'}
               className={(state) =>
-                `${linkClass(state)}${'wideOnly' in item ? ' max-[899px]:hidden' : ''}`
+                `${linkClass(state)}${index >= 4 || 'wideOnly' in item ? ' max-[899px]:hidden' : ''}`
               }
             >
               <Icon size={18} aria-hidden="true" />
               {t(key)}
             </NavLink>
           ))}
+          <details key={pathname} className="relative min-[900px]:hidden">
+            <summary className="flex cursor-pointer list-none flex-col items-center gap-1 text-xs text-muted">
+              <Ellipsis size={18} />
+              {t('view.more')}
+            </summary>
+            <div className="absolute right-0 bottom-full mb-3 grid min-w-44 gap-1 rounded-card border border-line bg-surface p-2 shadow-lg">
+              {NAV.slice(4, 6).map(({ to, key, icon: Icon }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  onClick={(e) => e.currentTarget.closest('details')?.removeAttribute('open')}
+                  className="flex items-center gap-2 rounded-control p-3 text-sm hover:bg-bg aria-[current=page]:text-accent"
+                >
+                  <Icon size={16} />
+                  {t(key)}
+                </NavLink>
+              ))}
+            </div>
+          </details>
         </nav>
       </aside>
-      <div className="flex min-h-screen flex-1 flex-col pb-20 min-[900px]:pb-0">
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col pb-20 min-[900px]:pb-0">
         <header className="flex items-center gap-3 border-b border-line px-4 py-3 min-[900px]:hidden">
           <Logo size={28} />
           <Wordmark />

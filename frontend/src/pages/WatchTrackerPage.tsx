@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { Trophy } from 'lucide-react'
-import { useState } from 'react'
+import { useLocation, useSearchParams } from 'react-router'
+import { TraktList } from '../components/TraktList'
+import { rememberScroll, useRestoreScroll } from '../lib/scroll'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { EmptyState, PageTitle } from '../components/EmptyState'
@@ -31,6 +33,7 @@ interface Row {
   state: State
   watched: number
   unwatched: number | null
+  gap?: { season: number; episode: number }
   next: { season: number; episode: number } | null
   last_watched: string | null
 }
@@ -120,9 +123,13 @@ function StateBadge({ state }: { state: State }) {
 }
 
 function SeriesRow({ row }: { row: Row }) {
+  const loc = useLocation()
+  const from = loc.pathname + loc.search
   const { t, i18n } = useTranslation()
   let detail = t('tracker.unknownDetail')
-  if (row.unwatched)
+  if (row.gap)
+    detail = t('view.gap', { code: 'S' + pad(row.gap.season) + 'E' + pad(row.gap.episode) })
+  else if (row.unwatched)
     detail = t('tracker.missing', {
       count: row.unwatched,
       next: row.next ? `S${pad(row.next.season)}E${pad(row.next.episode)}` : '–',
@@ -133,7 +140,12 @@ function SeriesRow({ row }: { row: Row }) {
       <Poster url={row.poster_url} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <Link to={`/series/${row.series_id}`} className="font-medium hover:text-accent">
+          <Link
+            state={{ from }}
+            onClick={() => rememberScroll(from)}
+            to={`/series/${row.series_id}`}
+            className="font-medium hover:text-accent"
+          >
             {row.title}
           </Link>
           <StateBadge state={row.state} />
@@ -155,9 +167,21 @@ function SeriesRow({ row }: { row: Row }) {
 /** What the selected media-server users watched, and what is still unwatched. */
 export function WatchTrackerPage() {
   const { t } = useTranslation()
-  const [user, setUser] = useState('')
-  const [filter, setFilter] = useState<Filter>('all')
-  const [sort, setSort] = useState<Sort>('recent')
+  const loc = useLocation()
+  const [query, setQuery] = useSearchParams()
+  const user = /^\d+$/.test(query.get('user') ?? '') ? query.get('user')! : ''
+  const filter = FILTERS.find((f) => f === query.get('state')) ?? 'all'
+  const sort = SORTS.find((v) => v === query.get('sort')) ?? 'recent'
+  const listed = query.get('list') === 'trakt'
+  function change(key: string, value: string) {
+    const next = new URLSearchParams(query)
+    if (value) next.set(key, value)
+    else next.delete(key)
+    setQuery(next, { replace: true })
+  }
+  const setUser = (v: string) => change('user', v)
+  const setFilter = (v: string) => change('state', v)
+  const setSort = (v: string) => change('sort', v)
   const userArg = user ? `user=${user}` : ''
   const stats = useQuery({
     queryKey: ['watch-stats', user],
@@ -165,14 +189,21 @@ export function WatchTrackerPage() {
   })
   const params = `state=${filter}&sort=${sort}${userArg ? `&${userArg}` : ''}`
   const rows = useQuery({
+    enabled: !listed,
     queryKey: ['watch-series', params],
     queryFn: () => apiFetch<Row[]>(`/api/v1/watch/series?${params}`),
   })
-  const error = stats.error ?? rows.error
+  useRestoreScroll(loc.pathname + loc.search, !listed && rows.isSuccess)
+  const error = stats.error ?? (listed ? null : rows.error)
   if (error)
     return (
       <p role="alert" className="text-sm text-bad">
         {errorText(t, error)}
+        {user && (
+          <button className="ml-3 text-accent underline" onClick={() => setUser('')}>
+            {t('tracker.everyone')}
+          </button>
+        )}
       </p>
     )
   const s = stats.data
@@ -183,7 +214,7 @@ export function WatchTrackerPage() {
         <PageTitle>{t('tracker.title')}</PageTitle>
         <EmptyState title={t('tracker.emptyTitle')}>
           {t('tracker.empty')}{' '}
-          <Link to="/settings" className="text-accent underline">
+          <Link to="/settings?tab=media" className="text-accent underline">
             {t('nav.settings')}
           </Link>
         </EmptyState>
@@ -209,69 +240,91 @@ export function WatchTrackerPage() {
           ))}
         </select>
       </div>
-      <div className="grid gap-4 min-[1400px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div className="grid grid-cols-2 gap-3 min-[700px]:grid-cols-4 min-[1400px]:grid-cols-2">
-          <Tile
-            label={t('tracker.total')}
-            value={String(s.episodes)}
-            hint={t('tracker.hours', { count: Math.round(s.minutes / 60) })}
-          />
-          <Tile label={t('tracker.thisWeek')} value={String(s.this_week)} />
-          <Tile label={t('tracker.thisMonth')} value={String(s.this_month)} />
-          <Tile
-            label={t('tracker.started')}
-            value={String(s.series.started)}
-            hint={t('tracker.startedHint', {
-              behind: s.series.behind,
-              finished: s.series.finished,
-            })}
-          />
-        </div>
-        <WeeklyChart weekly={s.weekly} />
-      </div>
-      {s.undated > 0 && (
-        <p className="mt-2 text-xs text-muted">{t('tracker.undated', { count: s.undated })}</p>
-      )}
-      <section aria-labelledby="missing" className="mt-8">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 id="missing" className="font-display text-lg font-semibold">
-            {t('tracker.missingTitle')}
-          </h2>
-          <select
-            aria-label={t('tracker.sort')}
-            value={sort}
-            onChange={(e) => setSort(e.target.value as Sort)}
-            className={SELECT}
+      <div className="mb-4 flex gap-4 text-sm">
+        {[false, true].map((value) => (
+          <button
+            key={String(value)}
+            className="border-b-2 border-transparent py-2 aria-pressed:border-accent aria-pressed:text-accent"
+            aria-pressed={listed === value}
+            onClick={() => change('list', value ? 'trakt' : '')}
           >
-            {SORTS.map((option) => (
-              <option key={option} value={option}>
-                {t(`tracker.sorts.${option}`)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div role="group" aria-label={t('tracker.filter')} className="mb-4 flex flex-wrap gap-2">
-          {FILTERS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={filter === option}
-              onClick={() => setFilter(option)}
-              className={`rounded-control border px-3 py-1 text-sm ${filter === option ? 'border-accent text-ink' : 'border-line text-muted hover:text-ink'}`}
+            {t(value ? 'view.list' : 'view.progress')}
+          </button>
+        ))}
+      </div>
+      {listed ? (
+        <TraktList user={user} />
+      ) : (
+        <>
+          <div className="grid gap-4 min-[1400px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+            <div className="grid grid-cols-2 gap-3 min-[700px]:grid-cols-4 min-[1400px]:grid-cols-2">
+              <Tile
+                label={t('tracker.total')}
+                value={String(s.episodes)}
+                hint={t('tracker.hours', { count: Math.round(s.minutes / 60) })}
+              />
+              <Tile label={t('tracker.thisWeek')} value={String(s.this_week)} />
+              <Tile label={t('tracker.thisMonth')} value={String(s.this_month)} />
+              <Tile
+                label={t('tracker.started')}
+                value={String(s.series.started)}
+                hint={t('tracker.startedHint', {
+                  behind: s.series.behind,
+                  finished: s.series.finished,
+                })}
+              />
+            </div>
+            <WeeklyChart weekly={s.weekly} />
+          </div>
+          {s.undated > 0 && (
+            <p className="mt-2 text-xs text-muted">{t('tracker.undated', { count: s.undated })}</p>
+          )}
+          <section aria-labelledby="missing" className="mt-8">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 id="missing" className="font-display text-lg font-semibold">
+                {t('tracker.missingTitle')}
+              </h2>
+              <select
+                aria-label={t('tracker.sort')}
+                value={sort}
+                onChange={(e) => setSort(e.target.value as Sort)}
+                className={SELECT}
+              >
+                {SORTS.map((option) => (
+                  <option key={option} value={option}>
+                    {t(`tracker.sorts.${option}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div
+              role="group"
+              aria-label={t('tracker.filter')}
+              className="mb-4 flex flex-wrap gap-2"
             >
-              {t(`tracker.filters.${option}`, {
-                count: option === 'all' ? s.series.started : s.series[option],
-              })}
-            </button>
-          ))}
-        </div>
-        {rows.data?.length === 0 && <p className="text-sm text-muted">{t('tracker.none')}</p>}
-        <ul className="grid gap-2 min-[1400px]:grid-cols-2">
-          {rows.data?.map((row) => (
-            <SeriesRow key={row.series_id} row={row} />
-          ))}
-        </ul>
-      </section>
+              {FILTERS.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={filter === option}
+                  onClick={() => setFilter(option)}
+                  className={`rounded-control border px-3 py-1 text-sm ${filter === option ? 'border-accent text-ink' : 'border-line text-muted hover:text-ink'}`}
+                >
+                  {t(`tracker.filters.${option}`, {
+                    count: option === 'all' ? s.series.started : s.series[option],
+                  })}
+                </button>
+              ))}
+            </div>
+            {rows.data?.length === 0 && <p className="text-sm text-muted">{t('tracker.none')}</p>}
+            <ul className="grid gap-2 min-[1400px]:grid-cols-2">
+              {rows.data?.map((row) => (
+                <SeriesRow key={row.series_id} row={row} />
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
     </>
   )
 }

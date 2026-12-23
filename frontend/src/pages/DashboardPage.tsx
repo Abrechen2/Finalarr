@@ -1,3 +1,4 @@
+import { usePreference } from '../lib/preferences'
 import { useQuery } from '@tanstack/react-query'
 import { CheckCircle2, Circle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -15,6 +16,8 @@ import { EventRow } from './EventsPage'
 interface Card {
   series_id: number
   season_id: number
+  poster_url?: string | null
+  missing?: number
   title: string
   season: number
   state: SeasonState
@@ -25,8 +28,27 @@ interface Card {
   next_episode: number | null
 }
 
+interface LibraryItem {
+  series_id: number
+  title: string
+  poster_url: string | null
+  number: number
+  have: number
+  missing: number
+  disputed: boolean
+}
 export interface Dashboard {
+  connected?: boolean
+  ready?: LibraryItem[]
+  attention?: LibraryItem[]
   airing: Card[]
+  premieres?: Array<{
+    series_id: number
+    season_id: number
+    title: string
+    season: number
+    air_date: string
+  }>
   upcoming_finales: (Card & { episode: number; air_date: string })[]
   recent_events: EventView[]
   onboarding: { instance: boolean; followed: boolean; channel: boolean }
@@ -36,6 +58,7 @@ export interface Dashboard {
     title: string
     poster_url: string | null
     unwatched: number
+    gap?: { season: number; episode: number }
     next: { season: number; episode: number } | null
     /** The next season finale ahead of where you are watching. */
     finale?: { season: number; episode: number; air_date: string | null; on_disk: boolean } | null
@@ -129,6 +152,7 @@ function Setup({ steps }: { steps: Dashboard['onboarding'] }) {
 
 export function DashboardPage() {
   const { t, i18n } = useTranslation()
+  const [hidden, setHidden] = usePreference<number[]>('hidden', [])
   const data = useQuery({
     queryKey: ['dashboard'],
     queryFn: () => apiFetch<Dashboard>('/api/v1/dashboard'),
@@ -142,12 +166,26 @@ export function DashboardPage() {
     )
   if (!data.data) return null
   const d = data.data
+  const active = d.continue_watching?.filter((c) => !hidden.includes(c.series_id)) ?? []
+  const now = new Date()
+  const weekEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7)
+  const week = [
+    ...(d.premieres ?? []).map((item) => ({ ...item, kind: 'premiere' })),
+    ...d.upcoming_finales.map((item) => ({ ...item, kind: 'finale' })),
+  ]
+    .sort((a, b) => a.air_date.localeCompare(b.air_date))
+    .filter((c) => new Date(c.air_date) >= now && new Date(c.air_date) < weekEnd)
   const incomplete = !d.onboarding.instance || !d.onboarding.followed || !d.onboarding.channel
   return (
     <>
       <PageTitle>{t('dashboard.title')}</PageTitle>
       {incomplete && <Setup steps={d.onboarding} />}
-      {Boolean(d.continue_watching?.length) && (
+      {hidden.length > 0 && (
+        <button className="mb-4 text-sm text-accent" onClick={() => setHidden([])}>
+          {t('view.reset', { n: hidden.length })}
+        </button>
+      )}
+      {active.length > 0 && (
         <section
           aria-labelledby="continue"
           className="mb-4 rounded-card border border-line bg-surface p-4"
@@ -156,7 +194,7 @@ export function DashboardPage() {
             {t('dashboard.continue')}
           </h2>
           <ul className="flex flex-wrap gap-4">
-            {d.continue_watching?.map((c) => (
+            {active.map((c) => (
               <li key={c.series_id} className="flex w-64 gap-3">
                 <Poster url={c.poster_url} />
                 <div className="min-w-0">
@@ -169,17 +207,77 @@ export function DashboardPage() {
                   </Link>
                   <FinaleLine finale={c.finale} language={i18n.language} />
                   <p className="text-xs text-muted">
-                    {t('dashboard.continueItem', {
-                      count: c.unwatched,
-                      next: c.next ? `S${pad(c.next.season)}E${pad(c.next.episode)}` : '–',
-                    })}
+                    {c.gap
+                      ? t('view.gap', { code: 'S' + pad(c.gap.season) + 'E' + pad(c.gap.episode) })
+                      : t('dashboard.continueItem', {
+                          count: c.unwatched,
+                          next: c.next ? `S${pad(c.next.season)}E${pad(c.next.episode)}` : '–',
+                        })}
                   </p>
+                  <button
+                    className="mt-1 text-xs text-muted hover:text-accent"
+                    onClick={() => setHidden([...hidden, c.series_id])}
+                  >
+                    {t('view.hide')}
+                  </button>
                 </div>
               </li>
             ))}
           </ul>
         </section>
       )}
+      <div className="mb-4 grid gap-4 md:grid-cols-[repeat(auto-fit,minmax(265px,1fr))]">
+        {(['ready', 'attention'] as const).map((key) => {
+          const rows = d[key]
+          if (!rows?.length) return null
+          return (
+            <section className="min-w-0 rounded-card border border-line bg-surface p-4" key={key}>
+              <h2 className="mb-3 font-bold">
+                {t(key === 'ready' && !d.connected ? 'view.complete' : 'view.' + key)} ·{' '}
+                {rows.length}
+              </h2>
+              <ul className="max-h-64 space-y-3 overflow-y-auto">
+                {rows.map((item) => (
+                  <li key={item.series_id + '-' + item.number}>
+                    <Link
+                      className="flex items-center gap-3 hover:text-accent"
+                      to={'/series/' + item.series_id}
+                    >
+                      <Poster url={item.poster_url} />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{item.title}</p>
+                        <p className="text-xs text-muted">
+                          S{pad(item.number)} ·{' '}
+                          {item.disputed
+                            ? t('state.disputed')
+                            : item.missing
+                              ? t('view.missing', { count: item.missing })
+                              : t('view.available', { n: item.have })}
+                        </p>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        })}
+        {week.length > 0 && (
+          <section className="rounded-card border border-line bg-surface p-4">
+            <h2 className="mb-3 font-bold">{t('view.week')}</h2>
+            {week.map((f) => (
+              <Link
+                className="mb-2 block text-sm hover:text-accent"
+                key={f.season_id}
+                to={'/series/' + f.series_id}
+              >
+                {f.title} · S{pad(f.season)} · {t('calendar.kinds.' + f.kind)}{' '}
+                <span className="text-xs text-muted">{formatDate(f.air_date, i18n.language)}</span>
+              </Link>
+            ))}
+          </section>
+        )}
+      </div>
       <div className="grid gap-4 min-[1100px]:grid-cols-3">
         <Column title={t('dashboard.airing')} empty={t('dashboard.nothingAiring')}>
           {d.airing.map((c) => (
@@ -194,6 +292,7 @@ export function DashboardPage() {
                   state: c.state,
                   expected: c.expected,
                   have: c.have,
+                  missing: c.missing,
                   disputed: c.disputed,
                 }}
               />

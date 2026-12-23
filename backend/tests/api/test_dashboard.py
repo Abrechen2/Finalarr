@@ -71,3 +71,28 @@ def test_recent_events_are_the_latest_ten(api, app):
 
 def test_dashboard_has_a_continue_watching_list(api):
     assert api.get("/api/v1/dashboard").get_json()["continue_watching"] == []
+
+
+def test_complete_missing_and_upcoming_are_distinct(api, app, instance):
+    sid = add_series(app, instance, "Ready", "complete", [-2, -1], {1, 2})
+    add_series(app, instance, "Gap", "airing", [-4, -3, 2], {1}, finale=3)
+    add_series(app, instance, "New", "scheduled", [3, 5], set(), finale=2)
+    data = api.get("/api/v1/dashboard").get_json()
+    assert [r["series_id"] for r in data["ready"]] == [sid]
+    assert [(r["title"], r["missing"]) for r in data["attention"]] == [("Gap", 1)]
+    assert [r["title"] for r in data["premieres"]] == ["New"]
+    assert (
+        api.get("/api/v1/calendar/next-finale").get_json()["start"][:10]
+        == (NOW + timedelta(days=2)).date().isoformat()
+    )
+    with app.extensions["finalarr.db"].session() as s:
+        server = m.MediaServer(
+            kind="trakt", url="https://api.trakt.tv", name="A", token_enc="unused"
+        )
+        user = m.MediaUser(name="A", remote_id="a", selected=True)
+        server.users.append(user)
+        s.add(server)
+        s.flush()
+        s.add(m.WatchedEpisode(user_id=user.id, series_id=sid, season_number=1, episode_number=1))
+        s.commit()
+    assert api.get("/api/v1/dashboard").get_json()["ready"] == []

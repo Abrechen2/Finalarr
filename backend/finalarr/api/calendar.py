@@ -95,6 +95,27 @@ def calendar_range() -> ResponseReturnValue:
     }
 
 
+@bp.get("/api/v1/calendar/next-finale")
+def next_finale() -> ResponseReturnValue:
+    today = datetime.now(UTC).date()
+    with database().session() as s:
+        entries = build_entries(
+            s, today, today + timedelta(days=365), options_from(load_settings(s))
+        )
+        return {
+            "start": min(
+                (
+                    e.start.isoformat()
+                    for e in entries
+                    if e.kind == "finale"
+                    and isinstance(e.start, datetime)
+                    and e.start >= datetime.now(UTC)
+                ),
+                default=None,
+            )
+        }
+
+
 @bp.get("/api/v1/calendar/feed")
 def feed_status() -> ResponseReturnValue:
     with database().session() as s:

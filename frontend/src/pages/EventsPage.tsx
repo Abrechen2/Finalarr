@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Link, useSearchParams } from 'react-router'
+import { rememberScroll, useRestoreScroll } from '../lib/scroll'
+import { Link, useSearchParams, useLocation } from 'react-router'
 import { DeliveryDots } from '../components/DeliveryDots'
 import { EmptyState, PageTitle } from '../components/EmptyState'
 import { apiFetch, errorKey } from '../lib/api'
@@ -16,14 +17,21 @@ function ResendButton({ eventId }: { eventId: number }) {
   })
   if (resend.isSuccess) return <span className="text-xs text-ok">{t('events.resent')}</span>
   return (
-    <button
-      type="button"
-      onClick={() => resend.mutate()}
-      disabled={resend.isPending}
-      className="rounded-card border border-line px-2 py-0.5 text-xs text-muted hover:text-ink"
-    >
-      {t('events.resend')}
-    </button>
+    <>
+      {resend.isError && (
+        <span role="alert" className="text-xs text-bad">
+          {t(errorKey(resend.error))}
+        </span>
+      )}
+      <button
+        type="button"
+        onClick={() => resend.mutate()}
+        disabled={resend.isPending}
+        className="rounded-card border border-line px-2 py-0.5 text-xs text-muted hover:text-ink"
+      >
+        {t('events.resend')}
+      </button>
+    </>
   )
 }
 
@@ -36,10 +44,12 @@ export function EventRow({ event, compact = false }: { event: EventView; compact
       timeStyle: 'short',
     },
   )
+  const loc = useLocation()
+  const from = loc.pathname + loc.search
   const text = formatEvent(t, event.type, event.payload, i18n.language)
   return (
     <li
-      className={`flex flex-wrap gap-x-4 gap-y-1 ${
+      className={`flex flex-wrap gap-x-4 gap-y-2 ${
         compact ? 'flex-col' : 'items-center rounded-card border border-line bg-surface px-4 py-3'
       }`}
       title={t('event.fingerprint', { value: event.fingerprint })}
@@ -51,11 +61,20 @@ export function EventRow({ event, compact = false }: { event: EventView; compact
         )}
       </span>
       {!compact && (
-        <span className="w-28 shrink-0 text-xs text-accent">{t(`event.types.${event.type}`)}</span>
+        <span className="md:w-28 shrink-0 text-xs text-accent">
+          {t(`event.types.${event.type}`)}
+        </span>
       )}
-      <span className="min-w-0 flex-1 text-sm">
+      <span className="min-w-0 basis-full text-sm [overflow-wrap:anywhere] md:flex-1">
         {event.series_id ? (
-          <Link to={`/series/${event.series_id}`} className="hover:text-accent">
+          <Link
+            state={compact ? undefined : { from }}
+            onClick={() => {
+              if (!compact) rememberScroll(from)
+            }}
+            to={`/series/${event.series_id}`}
+            className="hover:text-accent"
+          >
             {text}
           </Link>
         ) : (
@@ -84,6 +103,8 @@ export function EventsPage() {
   const type = params.get('type') ?? ''
   const q = params.get('q') ?? ''
   const events = useEvents(params.toString())
+  const location = useLocation()
+  useRestoreScroll(location.pathname + location.search, events.isSuccess)
   const items = events.data?.pages.flatMap((p) => p.items) ?? []
 
   function update(key: string, value: string) {

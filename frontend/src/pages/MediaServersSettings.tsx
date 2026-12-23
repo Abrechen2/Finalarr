@@ -1,3 +1,4 @@
+import { TraktConnect } from '../components/TraktConnect'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -16,7 +17,8 @@ const DEFAULT_PORT: Record<Kind, string> = {
 
 export interface MediaServerView {
   id: number
-  kind: Kind
+  kind: Kind | 'trakt'
+  allow_follow?: boolean
   name: string
   url: string
   token: string
@@ -41,6 +43,10 @@ const BUTTON = 'rounded-control border border-line px-3 py-1.5 text-sm hover:bor
 function useServers() {
   return useQuery({
     queryKey: ['media-servers'],
+    refetchInterval: (query) =>
+      query.state.data?.some((s) => s.kind === 'trakt' && !s.last_sync_at && !s.last_error)
+        ? 5000
+        : false,
     queryFn: () => apiFetch<MediaServerView[]>('/api/v1/media-servers'),
   })
 }
@@ -73,7 +79,7 @@ function AddServer({ onDone }: { onDone: () => void }) {
         save.mutate()
       }}
     >
-      <fieldset className="flex gap-2">
+      <fieldset className="flex flex-wrap gap-2">
         <legend className="mb-1 text-xs text-muted">{t('media.kind')}</legend>
         {KINDS.map((option) => (
           <label key={option} className="flex items-center gap-1.5 text-sm">
@@ -171,18 +177,26 @@ function ServerCard({ server }: { server: MediaServerView }) {
     mutationFn: () => apiFetch(`/api/v1/media-servers/${server.id}`, { method: 'DELETE' }),
     onSuccess: refresh,
   })
-  const failed = select.error ?? sync.error ?? remove.error
+  const follow = useMutation({
+    mutationFn: (allow_follow: boolean) =>
+      apiFetch('/api/v1/media-servers/' + server.id, {
+        method: 'PATCH',
+        body: JSON.stringify({ allow_follow }),
+      }),
+    onSuccess: refresh,
+  })
+  const failed = follow.error ?? select.error ?? sync.error ?? remove.error
   return (
     <li className="flex flex-col gap-3 rounded-card border border-line p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p>
           <span className="font-bold">{server.name}</span>{' '}
           <span className="text-sm text-muted">
-            {KIND_NAMES[server.kind]} · {server.url} ·{' '}
+            {server.kind === 'trakt' ? 'Trakt' : KIND_NAMES[server.kind]} · {server.url} ·{' '}
             <span className="font-mono">{server.token}</span>
           </span>
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             className={BUTTON}
@@ -230,6 +244,14 @@ function ServerCard({ server }: { server: MediaServerView }) {
           />
         ))}
       </fieldset>
+      {server.kind === 'trakt' && (
+        <Toggle
+          label={t('view.follow')}
+          checked={!!server.allow_follow}
+          disabled={follow.isPending}
+          onChange={(v) => follow.mutate(v)}
+        />
+      )}
       {server.unmatched.length > 0 && (
         <details className="text-sm">
           <summary className="cursor-pointer text-muted">
@@ -324,6 +346,7 @@ export function MediaServersSettings() {
           {t('media.add')}
         </button>
       )}
+      <TraktConnect />
       <RuleForm />
     </section>
   )

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ExternalLink } from 'lucide-react'
 import { useState } from 'react'
+import { preference } from '../lib/preferences'
 import { useTranslation } from 'react-i18next'
 import { apiFetch, errorText } from '../lib/api'
 import { pad } from '../lib/episodes'
@@ -44,14 +45,18 @@ const TONE: Record<Status, string> = {
 function Row({ episode, season, now }: { episode: EpisodeInfo; season: number; now: Date }) {
   const { t, i18n } = useTranslation()
   const state = status(episode, now)
+  const hide = preference('hideSpoilers', false)
   const code = `S${pad(season)}E${pad(episode.number)}`
   return (
     <li className="border-t border-line first:border-t-0">
       <details className="group">
         <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-1 py-2 hover:bg-bg">
           <span className="w-16 shrink-0 font-mono text-xs text-muted">{code}</span>
-          <span className="min-w-0 flex-1 truncate font-medium" title={episode.title}>
-            {episode.title || t('episodes.untitled')}
+          <span
+            className="min-w-0 flex-1 truncate font-medium"
+            title={hide ? undefined : episode.title}
+          >
+            {hide ? t('view.hiddenTitle') : episode.title || t('episodes.untitled')}
           </span>
           {episode.finale && (
             <span className="rounded-full border border-gold px-2 py-0.5 text-xs text-gold">
@@ -67,7 +72,7 @@ function Row({ episode, season, now }: { episode: EpisodeInfo; season: number; n
         </summary>
         <div className="flex flex-col gap-1 px-1 pb-3 pl-[4.75rem] text-sm">
           <p className={episode.overview ? '' : 'text-muted'}>
-            {episode.overview || t('episodes.noText')}
+            {hide ? t('view.hiddenTitle') : episode.overview || t('episodes.noText')}
           </p>
           <p className="flex flex-wrap items-center gap-x-3 text-xs text-muted">
             {episode.air_date && (

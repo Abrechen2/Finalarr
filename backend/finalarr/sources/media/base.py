@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Protocol
 
@@ -29,6 +29,7 @@ class WatchedItem:
     season: int
     episode: int
     watched_on: date | None
+    library_key: str | None = field(default=None, compare=False)
 
 
 class MediaClient(Protocol):

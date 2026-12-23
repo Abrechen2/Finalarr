@@ -98,6 +98,7 @@ class EmbyClient:
         tvdb = self._series_tvdb(path, extra, series_ids)
         return [
             WatchedItem(
+                library_key=str(e["SeriesId"]) if e.get("SeriesId") else None,
                 series_tvdb=tvdb.get(str(e.get("SeriesId"))),
                 series_title=str(e.get("SeriesName") or ""),
                 season=int(e["ParentIndexNumber"]),

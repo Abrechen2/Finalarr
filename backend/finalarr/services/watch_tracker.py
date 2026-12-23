@@ -34,6 +34,7 @@ class _Row:
     unwatched: int | None
     next_pos: int | None
     state: str
+    gap: int | None = None
 
 
 def _scope[*Ts](query: Select[*Ts], user_id: int | None) -> Select[*Ts]:
@@ -134,7 +135,9 @@ def _rows(s: Session, user_id: int | None, today: date) -> list[_Row]:
             continue
         unwatched, first = on_disk.get(series.id, (0, None))
         state = _state(series, unwatched, remaining.get(series.id, (0, None))[0], last, today)
-        rows.append(_Row(series, count, last, unwatched, first, state))
+        earliest = remaining.get(series.id, (0, None))[1]
+        gap = earliest if earliest and first and earliest < first else None
+        rows.append(_Row(series, count, last, unwatched, first, state, gap))
     return rows
 
 
@@ -234,6 +237,11 @@ def tracker_series(
     return [
         {
             "series_id": row.series.id,
+            **(
+                {"gap": {"season": row.gap // EPISODE_ORDER, "episode": row.gap % EPISODE_ORDER}}
+                if row.gap
+                else {}
+            ),
             "title": row.series.title,
             "poster_url": image_path(row.series, "poster"),
             "state": row.state,

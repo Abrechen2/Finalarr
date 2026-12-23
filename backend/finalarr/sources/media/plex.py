@@ -58,6 +58,9 @@ class PlexClient:
             get_json(self._http, self.name, self._url + path, headers, params), self.name
         )
 
+    def machine_id(self) -> str:
+        return str(self._get("/identity").get("machineIdentifier") or "")
+
     def test(self) -> str:
         info = self._get("/")
         return f"{info.get('friendlyName', self.name)} {info.get('version', '')}".strip()
@@ -101,6 +104,9 @@ class PlexClient:
         tvdb = self._show_tvdb(shows)
         return [
             WatchedItem(
+                library_key=str(r["grandparentRatingKey"])
+                if r.get("grandparentRatingKey")
+                else None,
                 series_tvdb=tvdb.get(str(r.get("grandparentRatingKey"))),
                 series_title=str(r.get("grandparentTitle") or ""),
                 season=int(r["parentIndex"]),

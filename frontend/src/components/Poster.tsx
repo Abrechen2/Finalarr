@@ -1,7 +1,7 @@
 import { Tv } from 'lucide-react'
 
 export function Poster({ url, size = 'sm' }: { url: string | null; size?: 'sm' | 'lg' }) {
-  const box = size === 'sm' ? 'h-16 w-11' : 'h-48 w-32'
+  const box = size === 'sm' ? 'h-16 w-11' : 'h-24 w-16 sm:h-48 sm:w-32'
   if (!url) {
     return (
       <div
