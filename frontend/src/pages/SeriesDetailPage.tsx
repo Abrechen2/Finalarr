@@ -1,3 +1,5 @@
+import { SeriesHighlights } from '../components/SeriesHighlights'
+import { seenEpisode, seriesHighlights } from '../lib/seriesHighlights'
 import { ArrowLeft, ChevronDown, ExternalLink } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -38,9 +40,16 @@ function SeasonSection({ series, season }: { series: SeriesDetail; season: Seaso
   // Where the count comes from, setting it by hand and "check now": behind the count,
   // closed like everything else until asked for.
   const [countOpen, setCountOpen] = useState(false)
+  const seen = season.episodes.filter((e) => seenEpisode(series, season.number, e)).length
+  const total = season.expected ?? season.episodes.length
+  const meters = [{ label: t('focus.available'), n: season.have, tone: 'bg-accent' }]
+  if (series.watch?.enabled) meters.push({ label: t('watch.title'), n: seen, tone: 'bg-ok' })
   const panel = `season-count-${season.id}`
   return (
-    <section className="rounded-card border border-line bg-surface p-4">
+    <section
+      id={'season-' + season.number}
+      className="min-w-0 scroll-mt-20 rounded-card border border-line bg-surface p-4 sm:p-5"
+    >
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <h2 className="font-display font-semibold">{title}</h2>
         <StateBadge state={season.state} disputed={season.disputed} />
@@ -94,6 +103,24 @@ function SeasonSection({ series, season }: { series: SeriesDetail; season: Seaso
             ` ${t('anilist.startsOn', { date: new Date(season.anilist_start).toLocaleDateString(i18n.language === 'en' ? 'en-GB' : 'de-DE') })}`}
         </p>
       )}
+      {total > 0 && (
+        <div className="mb-4 grid gap-2 text-xs text-muted">
+          {meters.map(({ label, n, tone }) => (
+            <div key={label} className="flex items-center gap-2">
+              <span className="w-20 shrink-0">{label}</span>
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-bg">
+                <div
+                  className={'h-full rounded-full ' + tone}
+                  style={{ width: Math.min(100, (n * 100) / total) + '%' }}
+                />
+              </div>
+              <span className="min-w-12 text-right font-mono">
+                {n}/{season.expected ?? '?'}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
       {countOpen && (
         <div id={panel} className="mb-3 flex flex-col gap-3 rounded-card border border-line p-3">
           {season.number > 0 && <CountSources seriesId={series.id} season={season} />}
@@ -137,6 +164,7 @@ export function SeriesDetailPage() {
   }
   if (!detail.data) return null
   const series = detail.data
+  const info = seriesHighlights(series)
   const details = series.details ?? NO_DETAILS
   const seasons = [...series.seasons].sort(
     (a, b) => (a.number === 0 ? 1 : 0) - (b.number === 0 ? 1 : 0) || b.number - a.number,
@@ -151,18 +179,20 @@ export function SeriesDetailPage() {
         <ArrowLeft size={16} aria-hidden="true" />
         {backTo.startsWith('/series') ? t('series.back') : t('view.back')}
       </Link>
-      {details.fanart_url && (
-        <img
-          src={details.fanart_url}
-          alt=""
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          className="mb-4 h-32 w-full rounded-card border border-line object-cover opacity-60 sm:h-44"
-        />
-      )}
-      <div className="mb-6 flex flex-wrap gap-4">
+      <div className="relative isolate mb-4 flex gap-3 overflow-hidden rounded-card border border-line bg-surface p-4 sm:gap-6 sm:p-5">
+        {details.fanart_url && (
+          <>
+            <img
+              src={details.fanart_url}
+              alt=""
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 -z-20 h-full w-full object-cover opacity-65"
+            />
+            <div className="absolute inset-0 -z-10 bg-gradient-to-r from-surface via-surface/95 to-surface/50" />
+          </>
+        )}
         <Poster url={series.poster_url} size="lg" />
-        <div className="flex min-w-0 flex-1 flex-col gap-3 [overflow-wrap:anywhere] max-sm:[&_h1]:text-2xl">
+        <div className="flex min-w-0 max-w-3xl flex-1 flex-col justify-center gap-2 sm:gap-3 [overflow-wrap:anywhere] max-sm:[&_h1]:text-2xl">
           <PageTitle>{series.title}</PageTitle>
           <p className="-mt-4 text-sm text-muted">
             {[
@@ -175,7 +205,12 @@ export function SeriesDetailPage() {
               .filter(Boolean)
               .join(' · ')}
           </p>
-          {details.overview && <p className="max-w-prose text-sm">{details.overview}</p>}
+          {details.overview && (
+            <details className="text-sm">
+              <summary className="cursor-pointer text-muted">{t('focus.about')}</summary>
+              <p className="mt-2 max-w-prose">{details.overview}</p>
+            </details>
+          )}
           <div className="flex flex-wrap gap-2">
             <FollowToggle
               followed={series.followed}
@@ -239,22 +274,37 @@ export function SeriesDetailPage() {
           )}
         </div>
       </div>
-      {/* Wide screens: what you wait for and watch on the left, news beside it. */}
-      <div className="min-[1400px]:grid min-[1400px]:grid-cols-2 min-[1400px]:gap-4">
-        <div>
+      <SeriesHighlights series={series} info={info} />
+      <div className="grid items-start gap-4 min-[1240px]:grid-cols-[minmax(0,1.9fr)_minmax(320px,1fr)]">
+        <aside className="min-w-0 min-[1240px]:col-start-2 min-[1240px]:row-start-1 max-[1239px]:order-last">
           <WaitingCard waiting={series.waiting} />
-          <WatchPanel series={series} />
+          <WatchPanel series={series} blockedBy={info.waitingFor?.code} />
           <SeriesExtras seriesId={series.id} title={series.title} />
+          <details className="mb-4 rounded-card border border-line bg-surface p-4">
+            <summary className="cursor-pointer font-bold">{t('view.news')}</summary>
+            <SeriesNews seriesId={series.id} />
+          </details>
+        </aside>
+        <div className="grid min-w-0 gap-3 min-[1240px]:col-start-1 min-[1240px]:row-start-1">
+          {seasons.length > 1 && (
+            <nav aria-label={t('focus.seasons')} className="flex flex-wrap gap-2">
+              {seasons.map((season) => (
+                <a
+                  key={season.id}
+                  className="rounded-control border border-line bg-surface px-3 py-2 text-xs font-medium hover:border-accent"
+                  href={'#season-' + season.number}
+                >
+                  {season.number === 0
+                    ? t('season.specials')
+                    : t('season.title', { n: season.number })}
+                </a>
+              ))}
+            </nav>
+          )}
+          {seasons.map((season) => (
+            <SeasonSection key={season.id} series={series} season={season} />
+          ))}
         </div>
-        <details className="mb-4 self-start rounded-card border border-line bg-surface p-4">
-          <summary className="cursor-pointer font-bold">{t('view.news')}</summary>
-          <SeriesNews seriesId={series.id} />
-        </details>
-      </div>
-      <div className="flex flex-col gap-3">
-        {seasons.map((season) => (
-          <SeasonSection key={season.id} series={series} season={season} />
-        ))}
       </div>
     </>
   )

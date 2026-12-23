@@ -842,5 +842,21 @@
       "channels": "notifications webhook bot test",
       "system": "log jobs diagnostics"
     }
+  },
+  "focus": {
+    "waiting": "Up next is {{code}}. This episode is not available yet.",
+    "start": "Start watching",
+    "continue": "Continue watching",
+    "gap": "Missing episode",
+    "blocked": "Missing next",
+    "finale": "Finale",
+    "nextAir": "Next broadcast",
+    "about": "Synopsis",
+    "seasons": "Jump to season",
+    "available": "Available",
+    "ready_one": "1 episode available",
+    "ready_other": "{{count}} episodes available",
+    "minutes": "about {{minutes}} min",
+    "hours": "about {{hours}} h {{minutes}} min"
   }
 }

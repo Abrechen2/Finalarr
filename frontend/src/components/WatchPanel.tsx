@@ -8,7 +8,7 @@ import type { FollowMode, SeriesDetail } from '../lib/types'
 const MODES: FollowMode[] = ['auto', 'always', 'never']
 
 /** Who watched how much, what is still unwatched, and how Finalarr decides to follow. */
-export function WatchPanel({ series }: { series: SeriesDetail }) {
+export function WatchPanel({ series, blockedBy }: { series: SeriesDetail; blockedBy?: string }) {
   const { t, i18n } = useTranslation()
   const patch = useSeriesPatch()
   const watch = series.watch
@@ -48,12 +48,14 @@ export function WatchPanel({ series }: { series: SeriesDetail }) {
       )}
       {watch && watch.users.length > 0 && (
         <p className="text-sm font-bold">
-          {next
-            ? t('watch.unwatched', {
-                count: watch.unwatched_on_disk,
-                next: `S${pad(next.season)}E${pad(next.episode)}`,
-              })
-            : t('watch.caughtUp')}
+          {blockedBy
+            ? t('focus.waiting', { code: blockedBy })
+            : next
+              ? t('watch.unwatched', {
+                  count: watch.unwatched_on_disk,
+                  next: `S${pad(next.season)}E${pad(next.episode)}`,
+                })
+              : t('watch.caughtUp')}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2">
@@ -75,7 +77,7 @@ export function WatchPanel({ series }: { series: SeriesDetail }) {
       )}
       <fieldset>
         <legend className="mb-1 text-xs text-muted">{t('watch.mode')}</legend>
-        <div className="flex w-fit overflow-hidden rounded-card border border-line">
+        <div className="flex w-fit max-w-full flex-wrap overflow-hidden rounded-card border border-line">
           {MODES.map((option) => (
             <button
               key={option}

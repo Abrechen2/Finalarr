@@ -842,5 +842,21 @@
       "channels": "benachrichtigungen notifications nachrichten webhook bot test",
       "system": "protokoll log scheduler jobs diagnose"
     }
+  },
+  "focus": {
+    "waiting": "Als Nächstes kommt {{code}}. Diese Folge ist noch nicht verfügbar.",
+    "start": "Einsteigen",
+    "continue": "Weitersehen",
+    "gap": "Fehlende Folge",
+    "blocked": "Zuerst fehlt",
+    "finale": "Finale",
+    "nextAir": "Nächste Ausstrahlung",
+    "about": "Kurzbeschreibung",
+    "seasons": "Staffelauswahl",
+    "available": "Vorhanden",
+    "ready_one": "1 Folge verfügbar",
+    "ready_other": "{{count}} Folgen verfügbar",
+    "minutes": "ca. {{minutes}} Min.",
+    "hours": "ca. {{hours}} Std. {{minutes}} Min."
   }
 }

@@ -20,6 +20,12 @@ export function WatchCorrector({ series, season }: { series: SeriesDetail; seaso
   const [selected, setSelected] = useState<number | undefined>()
   const [userId, setUserId] = useState<number | undefined>(viewers[0]?.id)
   const menuRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const menu = menuRef.current
+    if (!menu) return
+    const { right } = menu.getBoundingClientRect()
+    menu.style.left = Math.min(0, window.innerWidth - right - 16) + 'px'
+  }, [selected])
   const names = Object.fromEntries(viewers.map((v) => [v.id, v.name]))
   const watched = Object.fromEntries(
     Object.entries(watch?.episodes ?? {}).map(([key, ids]) => [
@@ -115,8 +121,19 @@ export function WatchCorrector({ series, season }: { series: SeriesDetail; seaso
   )
   return (
     <>
+      <EpisodeGrid
+        season={season.number}
+        episodes={season.episodes}
+        partStarts={season.parts.slice(1).map((p) => p.from)}
+        watched={watched}
+        markedThrough={watch?.watched_through}
+        corrected={watch?.corrected}
+        selected={selected}
+        onSelect={interactive ? (n) => setSelected(n === selected ? undefined : n) : undefined}
+        menu={interactive ? menu : undefined}
+      />
       {interactive && (
-        <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
           {viewers.length > 1 && (
             <label className="flex items-center gap-1 text-xs text-muted">
               {t('watch.correctFor')}
@@ -152,17 +169,6 @@ export function WatchCorrector({ series, season }: { series: SeriesDetail; seaso
           <span className="text-xs text-muted">{t('watch.correctHint')}</span>
         </div>
       )}
-      <EpisodeGrid
-        season={season.number}
-        episodes={season.episodes}
-        partStarts={season.parts.slice(1).map((p) => p.from)}
-        watched={watched}
-        markedThrough={watch?.watched_through}
-        corrected={watch?.corrected}
-        selected={selected}
-        onSelect={interactive ? (n) => setSelected(n === selected ? undefined : n) : undefined}
-        menu={interactive ? menu : undefined}
-      />
       {Boolean(correct.data?.write_back?.length) && (
         <p role="alert" className="mt-2 text-sm text-bad">
           {t('media.writeBackProblem', { problems: correct.data?.write_back?.join('; ') })}

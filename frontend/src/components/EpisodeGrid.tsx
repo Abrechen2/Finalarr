@@ -77,7 +77,7 @@ export function EpisodeGrid({
             : ' !border-gold !text-gold'
           : ''
         const label = `${code}: ${status}`
-        const square = `relative flex h-8 w-8 items-center justify-center rounded-control border text-[11px] font-bold ${CELL[cell]}${accent}${episode.monitored ? '' : ' opacity-40'}${selected === episode.number ? ' ring-2 ring-accent' : ''}`
+        const square = `relative scroll-mt-40 target:ring-2 target:ring-offset-2 target:ring-offset-surface target:ring-ink flex h-9 w-9 items-center justify-center rounded-control border text-[11px] font-bold ${CELL[cell]}${accent}${episode.monitored ? '' : ' opacity-40'}${selected === episode.number ? ' ring-2 ring-accent' : ''}`
         const content = (
           <>
             {episode.number}
@@ -105,6 +105,7 @@ export function EpisodeGrid({
               type="button"
               title={title}
               aria-label={label}
+              id={'episode-' + code}
               aria-pressed={selected === episode.number}
               onClick={() => onSelect(episode.number)}
               className={square}
@@ -114,7 +115,14 @@ export function EpisodeGrid({
             {selected === episode.number && menu}
           </li>
         ) : (
-          <li key={episode.id} title={title} aria-label={label} className={`${square} ${gap}`}>
+          <li
+            id={'episode-' + code}
+            tabIndex={-1}
+            key={episode.id}
+            title={title}
+            aria-label={label}
+            className={`${square} ${gap}`}
+          >
             {content}
           </li>
         )
