@@ -181,9 +181,14 @@ export function DashboardPage() {
       <PageTitle>{t('dashboard.title')}</PageTitle>
       {incomplete && <Setup steps={d.onboarding} />}
       {hidden.length > 0 && (
-        <button className="mb-4 text-sm text-accent" onClick={() => setHidden([])}>
-          {t('view.reset', { n: hidden.length })}
-        </button>
+        <div className="mb-4 flex flex-wrap gap-4 text-sm">
+          <Link className="text-accent" to="/watch?list=hidden">
+            {t('view.archived')} ({hidden.length})
+          </Link>
+          <button className="text-muted hover:underline" onClick={() => setHidden([])}>
+            {t('view.reset', { n: hidden.length })}
+          </button>
+        </div>
       )}
       {active.length > 0 && (
         <section

@@ -1,3 +1,4 @@
+import { Poster } from './Poster'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
@@ -5,19 +6,22 @@ import { apiFetch, errorText } from '../lib/api'
 import { rememberScroll, useRestoreScroll } from '../lib/scroll'
 
 interface Show {
-  trakt: number
+  trakt: number | null
   user: string
   user_id: number
   title: string
   ids: number[]
 }
-export function TraktList({ user }: { user: string }) {
+export function TraktList({ user, search }: { user: string; search: string }) {
   const { t } = useTranslation()
   const location = useLocation()
   const from = location.pathname + location.search
   const list = useQuery({
     queryKey: ['trakt-list'],
-    queryFn: () => apiFetch<{ shows: Show[] }>('/api/v1/media-servers/trakt/watchlist'),
+    queryFn: () =>
+      apiFetch<{ shows: Show[]; posters?: Record<number, string | null> }>(
+        '/api/v1/media-servers/trakt/watchlist',
+      ),
   })
   useRestoreScroll(from, list.isSuccess)
   const shows = list.data?.shows.filter((s) => !user || String(s.user_id) === user) ?? []
@@ -29,10 +33,12 @@ export function TraktList({ user }: { user: string }) {
         {t('view.noList')}
       </Link>
     )
+  const filtered = shows.filter((s) => s.title.toLowerCase().includes(search.trim().toLowerCase()))
+  if (!filtered.length) return <p className="text-sm text-muted">{t('tracker.none')}</p>
   return (
     <>
       {[true, false].map((local) => {
-        const rows = shows.filter((s) => Boolean(s.ids.length) === local)
+        const rows = filtered.filter((s) => Boolean(s.ids.length) === local)
         return (
           rows.length > 0 && (
             <section
@@ -46,20 +52,26 @@ export function TraktList({ user }: { user: string }) {
                 {rows.map((s) => (
                   <li
                     key={s.user_id + '-' + s.trakt}
-                    className="flex flex-wrap justify-between gap-2 border-t border-line py-3 text-sm"
+                    className="flex flex-wrap items-center justify-between gap-2 border-t border-line py-3 text-sm"
                   >
                     {local ? (
                       s.ids.map((id) => (
                         <Link
-                          className="hover:text-accent"
+                          className="flex items-center gap-3 font-medium hover:text-accent"
                           key={id}
                           to={'/series/' + id}
                           state={{ from }}
                           onClick={() => rememberScroll(from)}
                         >
-                          {s.title}
+                          <Poster url={list.data?.posters?.[id] ?? null} />
+                          <span>
+                            {s.title}
+                            {s.ids.length > 1 ? ' #' + id : ''}
+                          </span>
                         </Link>
                       ))
+                    ) : !s.trakt ? (
+                      <span>{s.title}</span>
                     ) : (
                       <a
                         href={'https://trakt.tv/shows/' + s.trakt}

@@ -1,7 +1,7 @@
 {
   "view": {
     "more": "Mehr",
-    "spoilers": "Episodentitel und Beschreibungen in der Folgenliste ausblenden",
+    "spoilers": "Spoilerschutz für ungesehene Folgen in Liste und Raster. Sobald eine ausgewählte Person die Folge gesehen hat, werden Titel und Beschreibung sichtbar.",
     "hiddenTitle": "Inhalt ausgeblendet",
     "news": "News anzeigen",
     "back": "Zurück",
@@ -33,12 +33,18 @@
     "list": "Trakt-Merkliste",
     "progress": "Fortschritt",
     "reset": "Ausgeblendete Serien wieder anzeigen ({{n}})",
-    "hide": "Hier ausblenden",
+    "hide": "Ausblenden",
     "gap": "{{code}} fehlt in der Bibliothek",
     "ready": "Komplett und ungesehen",
     "complete": "Komplette Staffeln",
     "attention": "Handlungsbedarf",
-    "week": "Starts und Finals · 7 Tage"
+    "week": "Starts und Finals · 7 Tage",
+    "archived": "Ausgeblendet",
+    "hiddenHint": "Gilt in diesem Browser für Fortschritt und Weitersehen. Statistiken und Benachrichtigungen bleiben unverändert.",
+    "restoreOne": "Wieder anzeigen",
+    "reveal": "Titel und Inhalt anzeigen",
+    "cover": "Wieder verbergen",
+    "search": "Serie suchen"
   },
   "nav": {
     "label": "Hauptnavigation",
@@ -52,7 +58,7 @@
   },
   "brand": {
     "credit": "Ein Projekt von",
-    "claim": "Meldet Staffelfinale und komplette Staffeln aus Sonarr."
+    "claim": "Sieh, welche Staffeln komplett sind und welche Folge noch fehlt."
   },
   "login": {
     "title": "Anmelden",

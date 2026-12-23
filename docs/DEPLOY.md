@@ -5,10 +5,12 @@
 > below). With `FINALARR_AUTH=local`, anyone on your network can use Finalarr without
 > logging in.
 
+For the local 1.1 beta use [the preview guide](BETA.md) with a separate volume.
+
 ## Requirements
 
 - Docker, amd64 or arm64 (release candidates are amd64 only). Image:
-  `ghcr.io/abrechen2/finalarr` (`latest`, a version such as `0.3.0`, or `rc-latest`).
+  `ghcr.io/abrechen2/finalarr` (`latest`, a pinned stable release, or `rc-latest`).
 - Sonarr v4 reachable from the container.
 - Two secrets in the environment (Finalarr refuses to start without them):
   - `FINALARR_API_KEY` — at least 20 characters, e.g. `openssl rand -hex 32`. It is also

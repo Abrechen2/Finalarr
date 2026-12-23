@@ -1,3 +1,4 @@
+import { preference } from '../lib/preferences'
 import { Check } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -46,6 +47,7 @@ export function EpisodeGrid({
   now?: Date
 }) {
   const { t, i18n } = useTranslation()
+  const protect = preference('hideSpoilers', false)
   return (
     <ul className="flex flex-wrap gap-1.5" aria-label={t('season.episodes')}>
       {episodes.map((episode) => {
@@ -95,7 +97,7 @@ export function EpisodeGrid({
           </>
         )
         const title =
-          `${code} ${episode.title}${delayed ? ` (${delayed})` : ''}${seen ? ` – ${seen}` : ''}`.trim()
+          `${code} ${protect && !seen ? '' : episode.title}${delayed ? ` (${delayed})` : ''}${seen ? ` – ${seen}` : ''}`.trim()
         const gap = partStarts.includes(episode.number) ? 'ml-3' : ''
         return onSelect ? (
           <li key={episode.id} className={`relative ${gap}`}>

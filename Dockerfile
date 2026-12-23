@@ -11,7 +11,7 @@ FROM python:3.12-slim
 
 ARG VERSION=
 LABEL org.opencontainers.image.title="Finalarr" \
-      org.opencontainers.image.description="Season-finale and season-complete notifier for Sonarr" \
+      org.opencontainers.image.description="Sonarr companion for complete-season alerts, missing episodes and watch progress" \
       org.opencontainers.image.licenses="GPL-3.0-only" \
       org.opencontainers.image.source="https://github.com/Abrechen2/Finalarr" \
       org.opencontainers.image.version="${VERSION}"

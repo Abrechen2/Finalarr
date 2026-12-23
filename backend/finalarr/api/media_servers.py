@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from finalarr.api.common import ApiProblem, database, not_found, parse_body, secrets
 from finalarr.crypto import SecretDecryptError, mask
 from finalarr.db.models import MediaServer, MediaUser, Series, WatchedEpisode
+from finalarr.services.images import image_path
 from finalarr.services.watch_sync import _rows, _series_by_tvdb
 from finalarr.sources.media import MediaClient, MediaError, client_for
 from finalarr.sources.media.trakt import TraktAccount, oauth
@@ -351,17 +352,24 @@ def confirm() -> ResponseReturnValue:
 def watchlist() -> ResponseReturnValue:
     with database().session() as s:
         library = _series_by_tvdb(s)
-        return {
-            "shows": [
-                {
-                    **show,
-                    "ids": library.get(show["tvdb"], []),
-                    "user": user.name,
-                    "user_id": user.id,
-                }
-                for server in s.scalars(select(MediaServer).where(MediaServer.kind == "trakt"))
-                for user in server.users
-                if user.selected
-                for show in json.loads(server.watchlist_json)
-            ]
+        shows = []
+        for server in s.scalars(
+            select(MediaServer).where(MediaServer.kind == "trakt", MediaServer.enabled.is_(True))
+        ):
+            for user in server.users:
+                if user.selected:
+                    for show in json.loads(server.watchlist_json):
+                        shows.append(
+                            {
+                                **show,
+                                "ids": library.get(show["tvdb"], []),
+                                "user": user.name,
+                                "user_id": user.id,
+                            }
+                        )
+        ids = {i for show in shows for i in show["ids"]}
+        posters = {
+            series.id: image_path(series, "poster")
+            for series in s.scalars(select(Series).where(Series.id.in_(ids)))
         }
+        return {"shows": shows, "posters": posters}

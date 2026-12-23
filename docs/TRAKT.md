@@ -34,3 +34,9 @@ Series pages can open known shows in Emby, Jellyfin or Plex after sync. Their co
 base URL must be reachable from the browser. The links contain no credentials.
 Hidden dashboard rows, compact mode, saved filters and episode spoiler preferences
 are stored per browser.
+
+Under **Watched**, **Progress** lists shows you have started. **Trakt watchlist**
+contains shows you have saved, including titles outside Sonarr. The search box
+works across both tabs. Hiding a series removes it from Progress and Continue
+watching in the current browser. Restore it under **Hidden**. This changes neither
+notifications nor Trakt. Spoiler protection uses all selected viewers together.

@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
+import { usePreference } from '../lib/preferences'
 import { Trophy } from 'lucide-react'
-import { useLocation, useSearchParams } from 'react-router'
+import { useRef, useLayoutEffect } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { TraktList } from '../components/TraktList'
 import { rememberScroll, useRestoreScroll } from '../lib/scroll'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
 import { EmptyState, PageTitle } from '../components/EmptyState'
 import { Poster } from '../components/Poster'
 import { apiFetch, errorText } from '../lib/api'
@@ -122,7 +123,7 @@ function StateBadge({ state }: { state: State }) {
   return <span className="text-xs text-muted">{t(`tracker.state.${state}`)}</span>
 }
 
-function SeriesRow({ row }: { row: Row }) {
+function SeriesRow({ row, hidden, toggle }: { row: Row; hidden: boolean; toggle: () => void }) {
   const loc = useLocation()
   const from = loc.pathname + loc.search
   const { t, i18n } = useTranslation()
@@ -151,6 +152,12 @@ function SeriesRow({ row }: { row: Row }) {
           <StateBadge state={row.state} />
         </div>
         <p className="text-sm">{detail}</p>
+        <button
+          className="float-right ml-2 py-1 text-xs text-accent hover:underline"
+          onClick={toggle}
+        >
+          {t(hidden ? 'view.restoreOne' : 'view.hide')}
+        </button>
         <p className="text-xs text-muted">
           {row.last_watched
             ? t('tracker.watchedLast', {
@@ -173,10 +180,19 @@ export function WatchTrackerPage() {
   const filter = FILTERS.find((f) => f === query.get('state')) ?? 'all'
   const sort = SORTS.find((v) => v === query.get('sort')) ?? 'recent'
   const listed = query.get('list') === 'trakt'
+  const [hidden, setHidden] = usePreference<number[]>('hidden', [])
+  const archived = query.get('list') === 'hidden'
+  // Keep the text field synchronous while the router transitions between tabs.
+  const search = query.get('q') ?? ''
+  const latest = useRef(query)
+  useLayoutEffect(() => {
+    latest.current = query
+  }, [query])
   function change(key: string, value: string) {
-    const next = new URLSearchParams(query)
+    const next = new URLSearchParams(latest.current)
     if (value) next.set(key, value)
     else next.delete(key)
+    latest.current = next
     setQuery(next, { replace: true })
   }
   const setUser = (v: string) => change('user', v)
@@ -187,7 +203,7 @@ export function WatchTrackerPage() {
     queryKey: ['watch-stats', user],
     queryFn: () => apiFetch<Stats>(`/api/v1/watch/stats${userArg ? `?${userArg}` : ''}`),
   })
-  const params = `state=${filter}&sort=${sort}${userArg ? `&${userArg}` : ''}`
+  const params = `state=${archived || hidden.length ? 'all' : filter}&sort=${sort}${userArg ? `&${userArg}` : ''}`
   const rows = useQuery({
     enabled: !listed,
     queryKey: ['watch-series', params],
@@ -206,6 +222,14 @@ export function WatchTrackerPage() {
         )}
       </p>
     )
+  const visible = rows.data?.filter((row) => hidden.includes(row.series_id) === archived)
+  const matches = (row: Row, state: Filter) =>
+    state === 'all' || row.state === state || (state === 'behind' && row.state === 'abandoned')
+  const results = visible?.filter(
+    (row) =>
+      (archived || matches(row, filter)) &&
+      row.title.toLowerCase().includes(search.trim().toLowerCase()),
+  )
   const s = stats.data
   if (!s) return null
   if (!s.users.length)
@@ -240,49 +264,63 @@ export function WatchTrackerPage() {
           ))}
         </select>
       </div>
-      <div className="mb-4 flex gap-4 text-sm">
-        {[false, true].map((value) => (
+      <div className="mb-4 flex flex-wrap gap-x-4 text-sm">
+        {['', 'trakt', ...(hidden.length || archived ? ['hidden'] : [])].map((value) => (
           <button
             key={String(value)}
             className="border-b-2 border-transparent py-2 aria-pressed:border-accent aria-pressed:text-accent"
-            aria-pressed={listed === value}
-            onClick={() => change('list', value ? 'trakt' : '')}
+            aria-pressed={(query.get('list') ?? '') === value}
+            onClick={() => change('list', value)}
           >
-            {t(value ? 'view.list' : 'view.progress')}
+            {t(value === 'hidden' ? 'view.archived' : value ? 'view.list' : 'view.progress')}
           </button>
         ))}
       </div>
+      <input
+        type="search"
+        className="mb-4 w-full max-w-sm rounded-control border border-line bg-surface px-3 py-2 text-sm"
+        defaultValue={search}
+        aria-label={t('view.search')}
+        placeholder={t('view.search')}
+        onChange={(e) => change('q', e.target.value)}
+      />
       {listed ? (
-        <TraktList user={user} />
+        <TraktList user={user} search={search} />
       ) : (
         <>
-          <div className="grid gap-4 min-[1400px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            <div className="grid grid-cols-2 gap-3 min-[700px]:grid-cols-4 min-[1400px]:grid-cols-2">
-              <Tile
-                label={t('tracker.total')}
-                value={String(s.episodes)}
-                hint={t('tracker.hours', { count: Math.round(s.minutes / 60) })}
-              />
-              <Tile label={t('tracker.thisWeek')} value={String(s.this_week)} />
-              <Tile label={t('tracker.thisMonth')} value={String(s.this_month)} />
-              <Tile
-                label={t('tracker.started')}
-                value={String(s.series.started)}
-                hint={t('tracker.startedHint', {
-                  behind: s.series.behind,
-                  finished: s.series.finished,
-                })}
-              />
-            </div>
-            <WeeklyChart weekly={s.weekly} />
-          </div>
-          {s.undated > 0 && (
-            <p className="mt-2 text-xs text-muted">{t('tracker.undated', { count: s.undated })}</p>
+          {!archived && (
+            <>
+              <div className="grid gap-4 min-[1400px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                <div className="grid grid-cols-2 gap-3 min-[700px]:grid-cols-4 min-[1400px]:grid-cols-2">
+                  <Tile
+                    label={t('tracker.total')}
+                    value={String(s.episodes)}
+                    hint={t('tracker.hours', { count: Math.round(s.minutes / 60) })}
+                  />
+                  <Tile label={t('tracker.thisWeek')} value={String(s.this_week)} />
+                  <Tile label={t('tracker.thisMonth')} value={String(s.this_month)} />
+                  <Tile
+                    label={t('tracker.started')}
+                    value={String(s.series.started)}
+                    hint={t('tracker.startedHint', {
+                      behind: s.series.behind,
+                      finished: s.series.finished,
+                    })}
+                  />
+                </div>
+                <WeeklyChart weekly={s.weekly} />
+              </div>
+              {s.undated > 0 && (
+                <p className="mt-2 text-xs text-muted">
+                  {t('tracker.undated', { count: s.undated })}
+                </p>
+              )}
+            </>
           )}
           <section aria-labelledby="missing" className="mt-8">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 id="missing" className="font-display text-lg font-semibold">
-                {t('tracker.missingTitle')}
+                {t(archived ? 'view.archived' : 'tracker.missingTitle')}
               </h2>
               <select
                 aria-label={t('tracker.sort')}
@@ -297,29 +335,48 @@ export function WatchTrackerPage() {
                 ))}
               </select>
             </div>
-            <div
-              role="group"
-              aria-label={t('tracker.filter')}
-              className="mb-4 flex flex-wrap gap-2"
-            >
-              {FILTERS.map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  aria-pressed={filter === option}
-                  onClick={() => setFilter(option)}
-                  className={`rounded-control border px-3 py-1 text-sm ${filter === option ? 'border-accent text-ink' : 'border-line text-muted hover:text-ink'}`}
-                >
-                  {t(`tracker.filters.${option}`, {
-                    count: option === 'all' ? s.series.started : s.series[option],
-                  })}
-                </button>
-              ))}
-            </div>
-            {rows.data?.length === 0 && <p className="text-sm text-muted">{t('tracker.none')}</p>}
+            {archived ? (
+              <p className="mb-4 text-sm text-muted">{t('view.hiddenHint')}</p>
+            ) : (
+              <div
+                role="group"
+                aria-label={t('tracker.filter')}
+                className="mb-4 flex flex-wrap gap-2"
+              >
+                {FILTERS.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={filter === option}
+                    onClick={() => setFilter(option)}
+                    className={`rounded-control border px-3 py-1 text-sm ${filter === option ? 'border-accent text-ink' : 'border-line text-muted hover:text-ink'}`}
+                  >
+                    {t(`tracker.filters.${option}`, {
+                      count: hidden.length
+                        ? (visible?.filter((row) => matches(row, option)).length ?? 0)
+                        : option === 'all'
+                          ? s.series.started
+                          : s.series[option],
+                    })}
+                  </button>
+                ))}
+              </div>
+            )}
+            {results?.length === 0 && <p className="text-sm text-muted">{t('tracker.none')}</p>}
             <ul className="grid gap-2 min-[1400px]:grid-cols-2">
-              {rows.data?.map((row) => (
-                <SeriesRow key={row.series_id} row={row} />
+              {results?.map((row) => (
+                <SeriesRow
+                  key={row.series_id}
+                  row={row}
+                  hidden={archived}
+                  toggle={() =>
+                    setHidden(
+                      archived
+                        ? hidden.filter((id) => id !== row.series_id)
+                        : [...hidden, row.series_id],
+                    )
+                  }
+                />
               ))}
             </ul>
           </section>

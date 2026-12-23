@@ -90,3 +90,24 @@ test('lists the episodes in the interface language with their state and a descri
     screen.getByText('Nicht alle Quellen waren erreichbar: Quelle: Medienserver.'),
   ).toBeInTheDocument()
 })
+
+test('spoiler protection covers unseen episodes and allows individual reveals', async () => {
+  localStorage.setItem('finalarr.hideSpoilers', 'true')
+  try {
+    mockFetch({ 'GET /api/v1/seasons/9/episodes?lang=de': { body } })
+    renderWithProviders(
+      <EpisodeList season={season} now={NOW} watch={{ episodes: { '2x1': [1] } }} />,
+    )
+    fireEvent.click(screen.getByText('Folgen im Detail (3)'))
+    expect(await screen.findByText('Nichts als Yuimiau-Qualität')).toBeInTheDocument()
+    expect(screen.queryByText('Two')).toBeNull()
+    expect(screen.queryByTitle('Two')).toBeNull()
+    expect(screen.queryByText('English text.')).toBeNull()
+    fireEvent.click(screen.getAllByText('Titel und Inhalt anzeigen')[0])
+    expect(screen.getByText('Two')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Wieder verbergen'))
+    expect(screen.queryByText('Two')).toBeNull()
+  } finally {
+    localStorage.removeItem('finalarr.hideSpoilers')
+  }
+})

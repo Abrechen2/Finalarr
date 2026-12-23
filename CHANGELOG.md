@@ -2,6 +2,26 @@
 
 All notable changes to Finalarr are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow SemVer.
 
+## [1.1.0-beta.1] – local preview
+
+### Added
+
+- Read-only Trakt profiles for Kodi and other Trakt users, with device sign-in,
+  import preview, token refresh, optional automatic following and a show watchlist.
+- Complete unwatched seasons, gaps and upcoming premieres on the dashboard.
+- Saved filters, compact rows, links to known media libraries, a next-finale
+  shortcut and separate searches for viewing progress and the watchlist.
+- Hide and restore individual shows in the browser. Hide unwatched episode
+  titles and summaries and reveal individual episodes on demand.
+
+### Changed
+
+- Mobile navigation, settings, events and series headers fit narrow screens.
+  The selected viewer, settings section and calendar month survive navigation.
+- Schema 0017 adds Trakt account support, per-source follow permission
+  and caches for show watchlists and media links. Use a separate data directory
+  for the [preview](docs/BETA.md).
+
 ## [1.0.2] – not released yet
 
 ### Security

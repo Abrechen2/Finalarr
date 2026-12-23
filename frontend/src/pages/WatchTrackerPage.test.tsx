@@ -118,3 +118,25 @@ test('the watchlist keeps the viewer and separates library matches from external
   expect(screen.queryByText('Other')).toBeNull()
   expect(calls.every((c) => !c.init?.method || c.init.method === 'GET')).toBe(true)
 })
+
+test('hidden shows stay searchable and can be restored individually', async () => {
+  mockFetch({
+    'GET /api/v1/watch/stats': { body: stats },
+    'GET /api/v1/watch/series?state=all&sort=recent': { body: rows },
+  })
+  renderWithProviders(<WatchTrackerPage />)
+  try {
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Ausblenden' }))[0])
+    expect(screen.queryByText('Slime')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Ausgeblendet' }))
+    expect(screen.getByText('Slime')).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'xyz' } })
+    expect(screen.queryByText('Slime')).toBeNull()
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } })
+    fireEvent.click(screen.getByText('Wieder anzeigen'))
+    fireEvent.click(screen.getByRole('button', { name: 'Fortschritt' }))
+    expect(screen.getByText('Slime')).toBeInTheDocument()
+  } finally {
+    localStorage.removeItem('finalarr.hidden')
+  }
+})

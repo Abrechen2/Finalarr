@@ -125,7 +125,7 @@ def dashboard() -> ResponseReturnValue:
         recent = s.scalars(
             select(Event)
             .options(selectinload(Event.deliveries).selectinload(Delivery.channel))
-            .order_by(Event.id.desc())
+            .order_by(Event.created_at.desc(), Event.id.desc())
             .limit(RECENT_EVENTS)
         ).all()
         onboarding = {

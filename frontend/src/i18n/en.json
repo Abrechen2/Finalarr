@@ -1,7 +1,7 @@
 {
   "view": {
     "more": "More",
-    "spoilers": "Hide episode titles and descriptions in the episode list",
+    "spoilers": "Hide spoilers for unwatched episodes in the list and grid. The title and summary appear once any selected viewer has watched the episode.",
     "hiddenTitle": "Content hidden",
     "news": "Show news",
     "back": "Back",
@@ -33,12 +33,18 @@
     "list": "Trakt watchlist",
     "progress": "Progress",
     "reset": "Show hidden series ({{n}})",
-    "hide": "Hide here",
+    "hide": "Hide",
     "gap": "{{code}} missing from library",
     "ready": "Ready to binge",
     "complete": "Complete seasons",
     "attention": "Needs attention",
-    "week": "Premieres and finales · 7 days"
+    "week": "Premieres and finales · 7 days",
+    "archived": "Hidden",
+    "hiddenHint": "Applies to Progress and Continue watching in this browser. Statistics and notifications stay the same.",
+    "restoreOne": "Restore",
+    "reveal": "Reveal title and summary",
+    "cover": "Hide again",
+    "search": "Search shows"
   },
   "nav": {
     "label": "Main navigation",
@@ -52,7 +58,7 @@
   },
   "brand": {
     "credit": "A project by",
-    "claim": "Reports season finales and complete seasons from Sonarr."
+    "claim": "Find complete seasons and spot missing episodes in your Sonarr library."
   },
   "login": {
     "title": "Sign in",

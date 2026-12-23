@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "finalarr"
 dynamic = ["version"]
-description = "Season-finale and season-complete notifier for Sonarr"
+description = "Sonarr companion for complete-season alerts, missing episodes and watch progress"
 license = "GPL-3.0-only"
 requires-python = ">=3.12"
 dependencies = [

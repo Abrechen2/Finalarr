@@ -104,7 +104,7 @@ function SeasonSection({ series, season }: { series: SeriesDetail; season: Seaso
         </div>
       )}
       {season.episodes.length > 0 && <WatchCorrector series={series} season={season} />}
-      {season.episodes.length > 0 && <EpisodeList season={season} />}
+      {season.episodes.length > 0 && <EpisodeList season={season} watch={series.watch} />}
       <SeasonParts seriesId={series.id} season={season} />
       {series.followed && series.series_type === 'anime' && season.number > 0 && (
         <AnilistPicker seriesId={series.id} seriesTitle={series.title} season={season} />

@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { apiFetch, errorText } from '../lib/api'
 import { pad } from '../lib/episodes'
 import { formatDate, relativeTime } from '../lib/format'
-import type { SeasonDetail } from '../lib/types'
+import type { SeasonDetail, WatchState } from '../lib/types'
 
 interface EpisodeInfo {
   number: number
@@ -42,10 +42,21 @@ const TONE: Record<Status, string> = {
   future: 'border-line text-muted',
 }
 
-function Row({ episode, season, now }: { episode: EpisodeInfo; season: number; now: Date }) {
+function Row({
+  episode,
+  season,
+  now,
+  protectedText,
+}: {
+  episode: EpisodeInfo
+  season: number
+  now: Date
+  protectedText: boolean
+}) {
   const { t, i18n } = useTranslation()
   const state = status(episode, now)
-  const hide = preference('hideSpoilers', false)
+  const [revealed, setRevealed] = useState(false)
+  const hide = protectedText && !revealed
   const code = `S${pad(season)}E${pad(episode.number)}`
   return (
     <li className="border-t border-line first:border-t-0">
@@ -71,9 +82,20 @@ function Row({ episode, season, now }: { episode: EpisodeInfo; season: number; n
           </span>
         </summary>
         <div className="flex flex-col gap-1 px-1 pb-3 pl-[4.75rem] text-sm">
-          <p className={episode.overview ? '' : 'text-muted'}>
-            {hide ? t('view.hiddenTitle') : episode.overview || t('episodes.noText')}
-          </p>
+          {protectedText && (
+            <button
+              type="button"
+              className="w-fit py-1 text-accent underline"
+              onClick={() => setRevealed(!revealed)}
+            >
+              {t(hide ? 'view.reveal' : 'view.cover')}
+            </button>
+          )}
+          {!hide && (
+            <p className={episode.overview ? '' : 'text-muted'}>
+              {episode.overview || t('episodes.noText')}
+            </p>
+          )}
           <p className="flex flex-wrap items-center gap-x-3 text-xs text-muted">
             {episode.air_date && (
               <span>
@@ -92,8 +114,17 @@ function Row({ episode, season, now }: { episode: EpisodeInfo; season: number; n
 
 /** All episodes of a season with title, status, date and description, in the interface
  *  language where a source has it. Closed until opened; nothing is fetched before. */
-export function EpisodeList({ season, now = new Date() }: { season: SeasonDetail; now?: Date }) {
+export function EpisodeList({
+  season,
+  watch,
+  now = new Date(),
+}: {
+  season: SeasonDetail
+  watch?: Pick<WatchState, 'episodes' | 'watched_through'>
+  now?: Date
+}) {
   const { t, i18n } = useTranslation()
+  const protect = preference('hideSpoilers', false)
   const [open, setOpen] = useState(false)
   const language = i18n.language === 'en' ? 'en' : 'de'
   const data = useQuery({
@@ -118,7 +149,20 @@ export function EpisodeList({ season, now = new Date() }: { season: SeasonDetail
         <div className="mt-2 flex flex-col gap-2">
           <ul>
             {view.episodes.map((episode) => (
-              <Row key={episode.number} episode={episode} season={season.number} now={now} />
+              <Row
+                key={season.id + '-' + episode.number}
+                protectedText={
+                  protect &&
+                  !watch?.episodes[`${season.number}x${episode.number}`]?.length &&
+                  !(
+                    season.number > 0 &&
+                    season.number * 100000 + episode.number <= (watch?.watched_through ?? 0)
+                  )
+                }
+                episode={episode}
+                season={season.number}
+                now={now}
+              />
             ))}
           </ul>
           <p className="flex flex-wrap items-center gap-x-3 text-xs text-muted">
