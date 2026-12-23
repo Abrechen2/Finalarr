@@ -2,7 +2,14 @@
 
 All notable changes to Finalarr are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow SemVer.
 
-## [1.1.0] – release candidate 1
+## [1.1.0] – 2026-12-23
+
+**Finalarr now shows which complete seasons you have yet to watch.** Connect
+[Trakt](https://github.com/Abrechen2/Finalarr/blob/v1.1.0/docs/TRAKT.md) to bring
+in watched episodes from Kodi and see which watchlisted shows are in Sonarr.
+
+**Before upgrading**, back up your database and secret key. The first start
+applies migrations 0017 and 0018. Trakt is optional and read-only.
 
 ### Series details
 
@@ -24,7 +31,6 @@ All notable changes to Finalarr are documented here. Format: [Keep a Changelog](
 - Grouped settings navigation with keyboard search, mobile section picker and
   light and dark theme previews.
 
-
 ### Viewing and tracking
 
 - Read-only Trakt profiles for Kodi and other Trakt users, with device sign-in,
@@ -41,16 +47,14 @@ All notable changes to Finalarr are documented here. Format: [Keep a Changelog](
   The selected viewer, settings section and calendar month survive navigation.
 - Schema 0017 adds Trakt account support, per-source follow permission
   and caches for show watchlists and media links. Use a separate data directory
-  for the [preview](docs/BETA.md).
-
-## [1.0.2] – not released yet
+  for the [preview](https://github.com/Abrechen2/Finalarr/blob/v1.1.0/docs/BETA.md).
 
 ### Security
 - Build tooling updated to close Dependabot alerts in the frontend toolchain
   (`cross-spawn`, `minimatch`). Neither ships in the image; the running app was not affected.
 
-### Changed
-- Dependencies: React Router 8, ESLint 10, Vite 8.4 and the rest of the frontend group,
+### Dependencies
+- Updated React Router 8, ESLint 10, Vite 8.4 and the rest of the frontend group,
   Python `markdown` 3.11.4, `cryptography` 51, Apprise 2.4, SQLAlchemy 2.1.10 and the other pinned
   libraries, cosign installer 4.1.4. No change in behaviour.
 

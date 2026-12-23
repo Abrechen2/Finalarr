@@ -5,7 +5,7 @@
 > below). With `FINALARR_AUTH=local`, anyone on your network can use Finalarr without
 > logging in.
 
-For the local 1.1 RC use [the preview guide](BETA.md) with a separate volume.
+To explore the interface with sample data, see the [preview guide](BETA.md).
 
 ## Requirements
 

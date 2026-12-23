@@ -151,7 +151,7 @@ def series_watch(s: Session, series: m.Series) -> dict[str, Any]:
     }
 
 
-def watch_filter[T](query: Select[T], value: str) -> Select[T]:
+def watch_filter[*Ts](query: Select[*Ts], value: str) -> Select[*Ts]:
     """started: someone watched it; behind: started, files unwatched; caught_up: started,
     followed, nothing on disk unwatched."""
     started = or_(

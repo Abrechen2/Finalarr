@@ -1,4 +1,4 @@
-# Finalarr 1.1.0 RC 1
+# Finalarr preview
 
 ## Explore a sample library
 
@@ -29,7 +29,7 @@ PYTHONPATH=backend backend/.venv/bin/python scripts/preview.py
 
 ## Test a real integration
 
-Use the [isolated Docker setup](../README.md#try-the-rc) and a test library.
+Use the [Docker setup](../README.md#install) with a separate configuration directory and a test library.
 Follow the [Trakt guide](TRAKT.md). Check the preview against your history before
 confirming. Leave automatic following off for the first import. Check that a second
 sync preserves counts and manual corrections. Test a series with differing episode
@@ -37,5 +37,5 @@ numbering if you have one.
 
 The automated tests use simulated Trakt responses. Live authorization, account-specific
 rate limits and media links on your network still need verification. Keep your stable
-container and its volume unchanged. To return to stable, stop the RC container
+container and its volume unchanged. To return to stable, stop the test container
 and use the original installation.

@@ -4,7 +4,7 @@ If Kodi already sends what you watch to Trakt, Finalarr can read that history wi
 connection to Kodi. Each connected Trakt profile appears as a viewer. Everyone with
 access to this Finalarr instance can see the imported data.
 
-1. Open **Settings → Media servers → Connect or reconnect Trakt**.
+1. Open **Settings → Media servers & Trakt → Connect or reconnect Trakt**.
 2. [Register a Trakt application](https://trakt.tv/oauth/applications/new). Use
    `urn:ietf:wg:oauth:2.0:oob` for the redirect URI. Enter the client ID and secret
    over HTTPS or on localhost. A public metadata key alone cannot read your profile.

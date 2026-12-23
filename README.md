@@ -2,7 +2,7 @@
 <h1 align="center">Finalarr</h1>
 <p align="center"><strong>Know when the whole season is ready to watch.</strong></p>
 <p align="center">
-  <a href="#install">Install</a> · <a href="#try-the-rc">Try the RC</a> · <a href="docs/TRAKT.md">Connect Trakt</a> · <a href="docs/DEPLOY.md">Deployment guide</a> · <a href="CHANGELOG.md">Changelog</a>
+  <a href="#install">Install</a> · <a href="#upgrade">Upgrade</a> · <a href="docs/TRAKT.md">Connect Trakt</a> · <a href="docs/DEPLOY.md">Deployment guide</a> · <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 [![CI](https://github.com/Abrechen2/Finalarr/actions/workflows/ci.yml/badge.svg)](https://github.com/Abrechen2/Finalarr/actions/workflows/ci.yml)
@@ -18,9 +18,9 @@ each new episode as it arrives. Works with TV series and anime.
 
 ![Finalarr showing the next episode, two complete seasons, one missing episode and the week's finales](assets/screenshots/dashboard.png)
 
-> **1.1.0 RC 1** · Screenshots show this branch with a fictional library.
-> The [stable Docker image](#install) runs the released version. Build this branch
-> to try Trakt, the new dashboard and the mobile updates.
+**New in [1.1.0](CHANGELOG.md)** · Bring in your [Trakt history and watchlist](docs/TRAKT.md),
+see how much time you have left and jump straight to a missing episode.
+Screenshots use a [fictional library you can explore locally](docs/BETA.md).
 
 ## What can I watch tonight?
 
@@ -111,21 +111,21 @@ notification to your preferred channel.
 Keep port 5790 private. For backups, HTTPS, remote access and optional metadata
 providers, see the [deployment guide](docs/DEPLOY.md).
 
-## Try the RC
+## Upgrade
 
-From a checkout of this branch, build the release candidate locally for amd64. Use a fresh
-configuration volume and a separate port. You can use the two keys generated above
-for this test installation.
+Back up your database and keep your original `FINALARR_SECRET_KEY` safe.
+Version 1.1.0 migrates the database on first start. If you pin image versions,
+set the tag to `ghcr.io/abrechen2/finalarr:1.1.0` in your Compose file.
 
 ```sh
-docker build --platform linux/amd64 --build-arg VERSION=1.1.0-rc.1 -t finalarr:1.1.0-rc.1 .
-docker run --rm --name finalarr-rc --env-file .env \
-  -p 127.0.0.1:5791:5790 -v finalarr-rc-data:/config finalarr:1.1.0-rc.1
+docker compose exec finalarr python -m finalarr.backup
+docker compose pull finalarr
+docker compose up -d --no-deps finalarr
 ```
 
-Open [localhost:5791](http://127.0.0.1:5791). Keep the RC volume separate from
-your stable installation. The RC upgrades the database schema on startup.
-For a read-only tour with sample data, see [the preview guide](docs/BETA.md).
+Check `http://<your-server>:5790/health` after startup. The first Sonarr sync
+fills in import dates where available. To roll back, restore your pre-upgrade
+backup with the previous image. See the [deployment guide](docs/DEPLOY.md).
 
 We especially welcome feedback on Trakt imports, alternate episode numbering
 and Plex links. [Report an issue](https://github.com/Abrechen2/Finalarr/issues/new/choose)
