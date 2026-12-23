@@ -182,6 +182,7 @@ class Episode(Base):
     title: Mapped[str] = mapped_column(String(500), default="")
     air_date_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     monitored: Mapped[bool] = mapped_column(Boolean, default=True)
+    imported_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     has_file: Mapped[bool] = mapped_column(Boolean, default=False)
     finale_type: Mapped[str | None] = mapped_column(String(20))
     # Air date before the last postponement; cleared when the episode airs.

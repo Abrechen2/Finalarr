@@ -120,6 +120,13 @@ export interface WaitingState {
 }
 
 export interface SeriesDetail extends Omit<SeriesSummary, 'seasons'> {
+  similar?: { id: number; title: string; genres: string[]; poster_url: string | null }[]
+  timeline?: {
+    season: number
+    episode: number
+    at: string
+    kind: 'air' | 'import' | 'reported' | 'watched'
+  }[]
   library_links?: { name: string; url: string }[]
   sonarr_url: string
   seasons: SeasonDetail[]

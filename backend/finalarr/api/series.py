@@ -31,6 +31,7 @@ from finalarr.services.images import image_path
 from finalarr.services.media_write import write_complete, write_corrections
 from finalarr.services.reconcile_queue import enqueue
 from finalarr.services.series_extras import series_extras
+from finalarr.services.series_insights import similar, timeline
 from finalarr.services.series_news import series_news
 from finalarr.services.settings_store import load_settings
 from finalarr.services.source_catalog import disabled_sources
@@ -202,6 +203,8 @@ def series_detail(series: Series) -> dict[str, Any]:
         body["waiting"] = waiting_state(session, series, datetime.now(UTC))
         body["watch"] = series_watch(session, series)
         body["library_links"] = _library_links(session, series)
+        body["similar"] = similar(session, series)
+        body["timeline"] = timeline(session, series, specials)
     body["details"] = {
         "overview": series.overview,
         "network": series.network,

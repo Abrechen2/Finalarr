@@ -1,3 +1,4 @@
+import { Breaks, Remaining, Rating, Similar, Timeline } from '../components/SeriesInsights'
 import { SeriesHighlights } from '../components/SeriesHighlights'
 import { seenEpisode, seriesHighlights } from '../lib/seriesHighlights'
 import { ArrowLeft, ChevronDown, ExternalLink } from 'lucide-react'
@@ -121,6 +122,7 @@ function SeasonSection({ series, season }: { series: SeriesDetail; season: Seaso
           ))}
         </div>
       )}
+      <Breaks season={season} anime={series.series_type === 'anime'} />
       {countOpen && (
         <div id={panel} className="mb-3 flex flex-col gap-3 rounded-card border border-line p-3">
           {season.number > 0 && <CountSources seriesId={series.id} season={season} />}
@@ -152,7 +154,10 @@ export function SeriesDetailPage() {
   const specialsEnabled = settings.data?.specials_enabled !== false
   // Back to the list as it was: same filters (from the link) and, there, same position.
   const from = (useLocation().state as { from?: string } | null)?.from
-  const backTo = from && /^\/(series|watch|calendar|events)(\?|$)/.test(from) ? from : '/series'
+  const backTo =
+    from && (/^\/(series|watch|calendar|events)(\?|$)/.test(from) || /^\/series\/\d+$/.test(from))
+      ? from
+      : '/series'
   useScrollToTop(String(id))
 
   if (detail.isError) {
@@ -177,7 +182,7 @@ export function SeriesDetailPage() {
         className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-ink"
       >
         <ArrowLeft size={16} aria-hidden="true" />
-        {backTo.startsWith('/series') ? t('series.back') : t('view.back')}
+        {/^\/series(\?|$)/.test(backTo) ? t('series.back') : t('view.back')}
       </Link>
       <div className="relative isolate mb-4 flex gap-3 overflow-hidden rounded-card border border-line bg-surface p-4 sm:gap-6 sm:p-5">
         {details.fanart_url && (
@@ -205,6 +210,8 @@ export function SeriesDetailPage() {
               .filter(Boolean)
               .join(' · ')}
           </p>
+          <Rating key={series.id} series={series} />
+          <Remaining series={series} />
           {details.overview && (
             <details className="text-sm">
               <summary className="cursor-pointer text-muted">{t('focus.about')}</summary>
@@ -284,8 +291,10 @@ export function SeriesDetailPage() {
             <summary className="cursor-pointer font-bold">{t('view.news')}</summary>
             <SeriesNews seriesId={series.id} />
           </details>
+          <Similar series={series} />
         </aside>
         <div className="grid min-w-0 gap-3 min-[1240px]:col-start-1 min-[1240px]:row-start-1">
+          <Timeline key={series.id} series={series} />
           {seasons.length > 1 && (
             <nav aria-label={t('focus.seasons')} className="flex flex-wrap gap-2">
               {seasons.map((season) => (

@@ -2,9 +2,30 @@
 
 All notable changes to Finalarr are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow SemVer.
 
-## [1.1.0-beta.1] – local preview
+## [1.1.0] – release candidate 1
 
-### Added
+### Series details
+
+- Jump to the next playable episode, missing file or upcoming finale. See what
+  is on disk and how much you have watched with separate progress bars.
+- Estimate remaining time from regular episodes and the typical series runtime.
+  Specials are excluded. Without viewing data the estimate covers the entire series.
+- Flag gaps of 21 days or longer between consecutive air dates. For anime,
+  gaps of 42 days or longer suggest a possible split cour. These hints never
+  change episode counts or notification rules.
+- Browse a timeline by season and event type. Schema 0018 adds the import date
+  of the current file when Sonarr provides it. Older availability reports
+  and the last known watched day are labelled separately.
+- Rate shows locally in the browser and discover up to four series from your
+  own library ranked by shared genres.
+
+### Settings
+
+- Grouped settings navigation with keyboard search, mobile section picker and
+  light and dark theme previews.
+
+
+### Viewing and tracking
 
 - Read-only Trakt profiles for Kodi and other Trakt users, with device sign-in,
   import preview, token refresh, optional automatic following and a show watchlist.

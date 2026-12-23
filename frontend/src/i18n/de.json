@@ -858,5 +858,27 @@
     "ready_other": "{{count}} Folgen verfügbar",
     "minutes": "ca. {{minutes}} Min.",
     "hours": "ca. {{hours}} Std. {{minutes}} Min."
+  },
+  "insights": {
+    "rating": "Meine Wertung · lokal",
+    "stars": "{{n}} von 5 Sternen",
+    "remaining": "Restlaufzeit",
+    "total": "Gesamtlaufzeit",
+    "count_one": "1 Folge · {{available}} verfügbar",
+    "count_other": "{{count}} Folgen · {{available}} verfügbar",
+    "pause": "Sendepause",
+    "split": "Möglicher Split-Cour",
+    "gap": "{{days}} Tage zwischen Folge {{from}} und {{to}} · Fortsetzung am {{date}}",
+    "similar": "Ähnliche Serien in Sonarr",
+    "timeline": "Zeitleiste",
+    "hint": "Neueste Termine zuerst. Sonarr liefert den Importzeitpunkt der aktuellen Datei. Frühere Verfügbarkeitsmeldungen dienen als Ersatz. Gesehen zeigt den letzten bekannten Tag aller ausgewählten Personen.",
+    "all": "Alle Ereignisse",
+    "air": "Ausstrahlung",
+    "import": "In Sonarr importiert",
+    "reported": "Als verfügbar gemeldet",
+    "watched": "Gesehen",
+    "scheduled": "Geplante Ausstrahlung",
+    "seasons": "Alle Staffeln",
+    "more": "Weitere Ereignisse"
   }
 }

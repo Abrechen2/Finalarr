@@ -858,5 +858,27 @@
     "ready_other": "{{count}} episodes available",
     "minutes": "about {{minutes}} min",
     "hours": "about {{hours}} h {{minutes}} min"
+  },
+  "insights": {
+    "rating": "My rating · local",
+    "stars": "{{n}} out of 5 stars",
+    "remaining": "Time remaining",
+    "total": "Total runtime",
+    "count_one": "1 episode · {{available}} available",
+    "count_other": "{{count}} episodes · {{available}} available",
+    "pause": "Broadcast break",
+    "split": "Possible split cour",
+    "gap": "{{days}} days between episodes {{from}} and {{to}} · resumes {{date}}",
+    "similar": "Similar shows in Sonarr",
+    "timeline": "Timeline",
+    "hint": "Latest dates first. Sonarr provides the current file import time. Earlier availability reports fill gaps. Watched shows the latest known day across selected viewers.",
+    "all": "All events",
+    "air": "Broadcast",
+    "import": "Imported into Sonarr",
+    "reported": "Reported available",
+    "watched": "Watched",
+    "scheduled": "Scheduled broadcast",
+    "seasons": "All seasons",
+    "more": "More events"
   }
 }

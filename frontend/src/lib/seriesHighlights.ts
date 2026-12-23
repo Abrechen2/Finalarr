@@ -1,7 +1,7 @@
 import { episodeCell, isSeasonFinale, pad } from './episodes'
 import type { SeriesDetail, EpisodeDetail } from './types'
 
-function episodeCode(season: number, episode: number) {
+export function episodeCode(season: number, episode: number) {
   return 'S' + pad(season) + 'E' + pad(episode)
 }
 

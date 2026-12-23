@@ -2,7 +2,7 @@
 <h1 align="center">Finalarr</h1>
 <p align="center"><strong>Know when the whole season is ready to watch.</strong></p>
 <p align="center">
-  <a href="#install">Install</a> · <a href="#try-the-beta">Try the beta</a> · <a href="docs/TRAKT.md">Connect Trakt</a> · <a href="docs/DEPLOY.md">Deployment guide</a> · <a href="CHANGELOG.md">Changelog</a>
+  <a href="#install">Install</a> · <a href="#try-the-rc">Try the RC</a> · <a href="docs/TRAKT.md">Connect Trakt</a> · <a href="docs/DEPLOY.md">Deployment guide</a> · <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 [![CI](https://github.com/Abrechen2/Finalarr/actions/workflows/ci.yml/badge.svg)](https://github.com/Abrechen2/Finalarr/actions/workflows/ci.yml)
@@ -18,7 +18,7 @@ each new episode as it arrives. Works with TV series and anime.
 
 ![Finalarr showing the next episode, two complete seasons, one missing episode and the week's finales](assets/screenshots/dashboard.png)
 
-> **1.1.0 Beta 1** · Screenshots show this branch with a fictional library.
+> **1.1.0 RC 1** · Screenshots show this branch with a fictional library.
 > The [stable Docker image](#install) runs the released version. Build this branch
 > to try Trakt, the new dashboard and the mobile updates.
 
@@ -37,6 +37,13 @@ each new episode as it arrives. Works with TV series and anime.
   <img src="assets/screenshots/series.png" width="31%" alt="Series page with the next episode and viewer progress">
   <img src="assets/screenshots/watchlist.png" width="31%" alt="Trakt watchlist grouped by availability in Sonarr">
 </p>
+
+### How much is left?
+
+Open a series to see how much viewing time remains across its seasons and how many
+episodes are available right now. Jump from a gap to the exact episode. The timeline
+separates air dates, file imports and watched days. Give the series a private browser
+rating and find other shows in your library that share its genres.
 
 ### Start with Sonarr. Add watch history when you want it.
 
@@ -104,20 +111,20 @@ notification to your preferred channel.
 Keep port 5790 private. For backups, HTTPS, remote access and optional metadata
 providers, see the [deployment guide](docs/DEPLOY.md).
 
-## Try the beta
+## Try the RC
 
-From a checkout of this branch, build the beta locally for amd64. Use a fresh
+From a checkout of this branch, build the release candidate locally for amd64. Use a fresh
 configuration volume and a separate port. You can use the two keys generated above
 for this test installation.
 
 ```sh
-docker build --platform linux/amd64 -t finalarr:1.1.0-beta.1 .
-docker run --rm --name finalarr-beta --env-file .env \
-  -p 127.0.0.1:5791:5790 -v finalarr-beta-data:/config finalarr:1.1.0-beta.1
+docker build --platform linux/amd64 --build-arg VERSION=1.1.0-rc.1 -t finalarr:1.1.0-rc.1 .
+docker run --rm --name finalarr-rc --env-file .env \
+  -p 127.0.0.1:5791:5790 -v finalarr-rc-data:/config finalarr:1.1.0-rc.1
 ```
 
-Open [localhost:5791](http://127.0.0.1:5791). Keep the beta volume separate from
-your stable installation. The beta upgrades the database schema on startup.
+Open [localhost:5791](http://127.0.0.1:5791). Keep the RC volume separate from
+your stable installation. The RC upgrades the database schema on startup.
 For a read-only tour with sample data, see [the preview guide](docs/BETA.md).
 
 We especially welcome feedback on Trakt imports, alternate episode numbering

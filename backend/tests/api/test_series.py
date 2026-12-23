@@ -446,3 +446,30 @@ def test_media_links_only_for_selected_known_libraries(api, app, library):
     links = api.get(f"/api/v1/series/{sid}").get_json()["library_links"]
     assert {row["name"] for row in links} == {"plex", "jellyfin"}
     assert all("item%2F1" in row["url"] and "never-in-url" not in row["url"] for row in links)
+
+
+def test_series_insights_keep_import_and_detection_distinct(api, app, library):
+    with app.extensions["finalarr.db"].session() as s:
+        series = s.scalar(select(m.Series).where(m.Series.title == "Slime"))
+        sid = series.id
+        series.genres_json = '["Adventure","Fantasy"]'
+        other = s.scalar(select(m.Series).where(m.Series.id != sid))
+        other.genres_json = '["Adventure"]'
+        episodes = series.seasons[0].episodes
+        episodes[0].imported_at = datetime(2026, 1, 2, tzinfo=UTC)
+        s.add(
+            m.Event(
+                series_id=sid,
+                type="episodes_available",
+                fingerprint="demo-insights",
+                payload_json='{"season":3,"episodes":[1,2]}',
+            )
+        )
+        s.commit()
+    data = api.get(f"/api/v1/series/{sid}").get_json()
+    assert data["similar"][0]["genres"] == ["Adventure"]
+    timeline = data["timeline"]
+    assert [row["episode"] for row in timeline if row["kind"] == "reported"] == [2]
+    assert [row["at"] for row in timeline if row["kind"] == "import"] == [
+        "2026-01-02T00:00:00+00:00"
+    ]

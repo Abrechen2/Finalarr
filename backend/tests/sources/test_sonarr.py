@@ -43,7 +43,9 @@ def test_series_list_is_parsed_and_sends_the_key(client):
 def test_episodes_are_parsed_with_optional_fields(client):
     responses.get(f"{BASE}/api/v3/episode", json=fixture("episodes_101.json"))
     episodes = client.episodes(101)
-    assert responses.calls[0].request.url.endswith("/api/v3/episode?seriesId=101")
+    assert responses.calls[0].request.url.endswith(
+        "/api/v3/episode?seriesId=101&includeEpisodeFile=true"
+    )
     first, second, finale, ova = episodes
     assert first.air_date_utc == datetime(2024, 4, 5, 15, tzinfo=UTC)
     assert first.absolute_episode_number == 49

@@ -392,6 +392,9 @@ def _sync_episodes(season: m.Season, remote: Iterable[SonarrEpisode], now: datet
         row.air_date_utc = episode.air_date_utc
         row.monitored = episode.monitored
         row.has_file = episode.has_file
+        row.imported_at = (
+            episode.episode_file.date_added if episode.has_file and episode.episode_file else None
+        )
         row.finale_type = episode.finale_type
     return delays
 

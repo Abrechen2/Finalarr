@@ -2,7 +2,7 @@
 
 Only three endpoints are needed: system status, the series list and the
 episodes of one series. ``hasFile`` on each episode is enough to know what is
-on disk, so episode files are never fetched.
+on disk. Only the import date is retained from embedded file metadata.
 """
 
 from __future__ import annotations
@@ -84,6 +84,10 @@ class SonarrSeries(_Model):
         return next((i.remote_url for i in self.images if i.cover_type == cover_type), None)
 
 
+class EpisodeFile(_Model):
+    date_added: datetime | None = Field(default=None, alias="dateAdded")
+
+
 class SonarrEpisode(_Model):
     id: int
     series_id: int = Field(alias="seriesId")
@@ -94,6 +98,7 @@ class SonarrEpisode(_Model):
     air_date_utc: datetime | None = Field(default=None, alias="airDateUtc")
     monitored: bool = True
     has_file: bool = Field(default=False, alias="hasFile")
+    episode_file: EpisodeFile | None = Field(default=None, alias="episodeFile")
     finale_type: str | None = Field(default=None, alias="finaleType")
     overview: str = ""
     runtime: int | None = None
@@ -140,7 +145,11 @@ class SonarrClient:
         return self._get(f"/api/v3/series/{series_id}", SonarrSeries)
 
     def episodes(self, series_id: int) -> list[SonarrEpisode]:
-        return self._get("/api/v3/episode", list[SonarrEpisode], {"seriesId": series_id})
+        return self._get(
+            "/api/v3/episode",
+            list[SonarrEpisode],
+            {"seriesId": series_id, "includeEpisodeFile": "true"},
+        )
 
     def media_cover(self, series_id: int, name: str) -> tuple[bytes, str]:
         """An image Sonarr keeps for the series (e.g. ``poster-250.jpg``), with its type."""
