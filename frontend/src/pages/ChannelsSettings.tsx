@@ -27,6 +27,16 @@ export interface ChannelView {
   language: 'de' | 'en'
   event_filter: EventType[]
   quiet_hours: { start: string; end: string } | null
+  /** null: at once, 'hourly', or the daily time 'HH:MM' */
+  digest: string | null
+}
+
+type DeliveryMode = 'now' | 'hourly' | 'daily'
+const DEFAULT_DIGEST_TIME = '18:00'
+
+function deliveryMode(digest: string | null | undefined): DeliveryMode {
+  if (!digest) return 'now'
+  return digest === 'hourly' ? 'hourly' : 'daily'
 }
 
 const input = 'mt-1 w-full rounded-card border border-line bg-bg px-2 py-1.5 text-sm'
@@ -47,13 +57,19 @@ export function ChannelForm({ onDone, channel }: { onDone: () => void; channel?:
   const [quietFrom, setQuietFrom] = useState(channel?.quiet_hours?.start ?? '')
   const [quietTo, setQuietTo] = useState(channel?.quiet_hours?.end ?? '')
   const quiet_hours = quietFrom && quietTo ? { start: quietFrom, end: quietTo } : null
+  const [mode, setMode] = useState(deliveryMode(channel?.digest))
+  const [digestTime, setDigestTime] = useState(
+    channel?.digest && channel.digest !== 'hourly' ? channel.digest : DEFAULT_DIGEST_TIME,
+  )
+  const digest = { now: null, hourly: 'hourly', daily: digestTime }[mode]
   const newSecrets = Object.values(fields).some(Boolean)
-  const body = () => ({ kind, name, language, fields, event_filter: events, quiet_hours })
+  const body = () => ({ kind, name, language, fields, event_filter: events, quiet_hours, digest })
   const editBody = () => ({
     name,
     language,
     event_filter: events,
     quiet_hours,
+    digest,
     ...(newSecrets ? { fields } : {}),
   })
   const test = useMutation({
@@ -168,6 +184,34 @@ export function ChannelForm({ onDone, channel }: { onDone: () => void; channel?:
         </div>
       </fieldset>
       <fieldset className="mt-3">
+        <legend className="text-sm">{t('channel.delivery')}</legend>
+        <p className="text-xs text-muted">{t('channel.deliveryHint')}</p>
+        <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+          <select
+            aria-label={t('channel.delivery')}
+            value={mode}
+            onChange={(e) => setMode(e.target.value as DeliveryMode)}
+            className={`${input} mt-0 w-auto`}
+          >
+            <option value="now">{t('channel.deliveryNow')}</option>
+            <option value="hourly">{t('channel.deliveryHourly')}</option>
+            <option value="daily">{t('channel.deliveryDaily')}</option>
+          </select>
+          {mode === 'daily' && (
+            <label className="flex items-center gap-1">
+              {t('channel.deliveryAt')}
+              <input
+                type="time"
+                required
+                value={digestTime}
+                onChange={(e) => setDigestTime(e.target.value)}
+                className={`${input} mt-0 w-28`}
+              />
+            </label>
+          )}
+        </div>
+      </fieldset>
+      <fieldset className="mt-3">
         <legend className="text-sm">{t('channel.quiet')}</legend>
         <p className="text-xs text-muted">{t('channel.quietHint')}</p>
         <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
@@ -241,6 +285,11 @@ function ChannelRow({ channel }: { channel: ChannelView }) {
   const filter = channel.event_filter.length
     ? channel.event_filter.map((e) => t(`event.types.${e}`)).join(', ')
     : t('channel.all')
+  const delivery = {
+    now: t('channel.deliveryNow'),
+    hourly: t('channel.deliveryHourly'),
+    daily: t('channel.deliveryDailyAt', { time: channel.digest }),
+  }[deliveryMode(channel.digest)]
   return (
     <li className="rounded-card border border-line p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -249,7 +298,7 @@ function ChannelRow({ channel }: { channel: ChannelView }) {
           <p className="text-xs text-muted">
             {t(`channel.kinds.${channel.kind}`)} ·{' '}
             <span className="font-mono">{channel.target}</span> · {channel.language.toUpperCase()} ·{' '}
-            {filter} ·{' '}
+            {filter} · {delivery} ·{' '}
             {channel.quiet_hours
               ? `${t('channel.quiet')} ${channel.quiet_hours.start}–${channel.quiet_hours.end}`
               : t('channel.quietOff')}

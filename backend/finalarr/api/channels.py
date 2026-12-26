@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from flask import Blueprint, current_app
 from flask.typing import ResponseReturnValue
@@ -13,10 +13,11 @@ from sqlalchemy.orm import Session
 
 from finalarr.api.common import ApiProblem, database, not_found, parse_body, secrets
 from finalarr.db.models import Channel, Event
+from finalarr.notify.digest import DIGEST_PATTERN
 from finalarr.notify.messages import channel_test_text
 from finalarr.notify.presets import PresetError, build_url, describe
 from finalarr.notify.sender import SendError
-from finalarr.services.delivery import DeliveryWorker, resend
+from finalarr.services.delivery import DeliveryWorker, reschedule, resend
 
 bp = Blueprint("channels", __name__, url_prefix="/api/v1")
 
@@ -33,6 +34,9 @@ EventName = Literal[
     "episode_delayed",
     "sonarr_monitored",
 ]
+
+# Null sends at once, "hourly" or a daily "HH:MM" collects.
+Digest = Annotated[str, Field(pattern=DIGEST_PATTERN)]
 
 
 class QuietIn(BaseModel):
@@ -54,6 +58,7 @@ class ChannelTest(BaseModel):
     event_filter: list[EventName] = []
     enabled: bool = True
     quiet_hours: QuietIn | None = None
+    digest: Digest | None = None
 
 
 class ChannelIn(ChannelTest):
@@ -70,6 +75,7 @@ class ChannelPatch(BaseModel):
     event_filter: list[EventName] | None = None
     enabled: bool | None = None
     quiet_hours: QuietIn | None = None
+    digest: Digest | None = None
 
 
 class ResendIn(BaseModel):
@@ -88,6 +94,7 @@ def serialize(channel: Channel) -> dict[str, Any]:
         "language": channel.language,
         "event_filter": json.loads(channel.event_filter_json or "[]"),
         "quiet_hours": json.loads(channel.quiet_hours_json) if channel.quiet_hours_json else None,
+        "digest": channel.digest,
     }
 
 
@@ -139,6 +146,7 @@ def create_channel() -> ResponseReturnValue:
             event_filter_json=json.dumps(body.event_filter),
             enabled=body.enabled,
             quiet_hours_json=_quiet_json(body.quiet_hours),
+            digest=body.digest,
         )
         s.add(channel)
         s.commit()
@@ -169,6 +177,9 @@ def patch_channel(channel_id: int) -> ResponseReturnValue:
             channel.enabled = body.enabled
         if "quiet_hours" in body.model_fields_set:
             channel.quiet_hours_json = _quiet_json(body.quiet_hours)
+        if "digest" in body.model_fields_set and body.digest != channel.digest:
+            channel.digest = body.digest
+            reschedule(s, channel.id)
         s.commit()
         return serialize(channel)
 

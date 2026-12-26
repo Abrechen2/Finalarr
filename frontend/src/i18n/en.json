@@ -355,6 +355,13 @@
     "quietFrom": "from",
     "quietTo": "until",
     "quietOff": "no quiet hours",
+    "delivery": "Delivery",
+    "deliveryHint": "Collected reports arrive as one message, grouped by type. Nothing new means no message (container time zone).",
+    "deliveryNow": "At once",
+    "deliveryHourly": "Collected hourly",
+    "deliveryDaily": "Collected daily",
+    "deliveryAt": "at",
+    "deliveryDailyAt": "collected daily at {{time}}",
     "edit": "Edit",
     "keepSecret": "Leave empty to keep the stored value"
   },

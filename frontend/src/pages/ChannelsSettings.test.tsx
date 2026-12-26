@@ -13,6 +13,7 @@ const channel: ChannelView = {
   language: 'de',
   event_filter: ['season_complete'],
   quiet_hours: { start: '22:00', end: '07:00' },
+  digest: null,
 }
 
 function lastBody(calls: { init?: RequestInit }[]) {
@@ -37,7 +38,7 @@ test('lists channels without secrets and can toggle, test and delete', async () 
   renderWithProviders(<ChannelsSettings />)
   expect(await screen.findByText('Handy')).toBeInTheDocument()
   expect(screen.getByText(/tgram:\/\/\*\*\*/)).toBeInTheDocument()
-  expect(screen.getByText(/Komplett · Ruhezeit 22:00–07:00/)).toBeInTheDocument()
+  expect(screen.getByText(/Komplett · Sofort · Ruhezeit 22:00–07:00/)).toBeInTheDocument()
   fireEvent.click(screen.getByLabelText('aktiv'))
   await waitFor(() => {
     const patch = calls.find((c) => c.init?.method === 'PATCH')
@@ -83,6 +84,7 @@ test('empty state and adding a Telegram channel with test and field errors', asy
     fields: { bot_token: 'bad', chat_id: '-100' },
     event_filter: ['season_complete'],
     quiet_hours: null,
+    digest: null,
   })
   fireEvent.change(screen.getByLabelText('von'), { target: { value: '22:00' } })
   fireEvent.change(screen.getByLabelText('bis'), { target: { value: '07:00' } })
@@ -138,6 +140,7 @@ test('editing a channel keeps the stored token unless a new one is entered', asy
     language: 'de',
     event_filter: ['season_complete', 'finale_available'],
     quiet_hours: null,
+    digest: null,
   })
   await waitFor(() => expect(screen.queryByLabelText('Name')).not.toBeInTheDocument())
 })
@@ -158,4 +161,30 @@ test('a new token in the edit form is sent along', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
   await waitFor(() => expect(calls.some((c) => c.init?.method === 'PATCH')).toBe(true))
   expect(patchBody(calls).fields).toEqual({ bot_token: '123:ABC', chat_id: '42' })
+})
+
+test('collecting once a day suggests 18:00 and is shown on the channel', async () => {
+  const calls = mockFetch({
+    'GET /api/v1/channels': { body: [{ ...channel, digest: '19:30' }] },
+    'PATCH /api/v1/channels/1': { body: channel },
+    'POST /api/v1/channels': { status: 201, body: channel },
+  })
+  renderWithProviders(<ChannelsSettings />)
+  expect(await screen.findByText(/täglich um 19:30 gesammelt/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }))
+  expect(screen.getByLabelText('um')).toHaveValue('19:30')
+  fireEvent.change(screen.getByRole('combobox', { name: 'Zustellung' }), {
+    target: { value: 'hourly' },
+  })
+  expect(screen.queryByLabelText('um')).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
+  await waitFor(() => expect(calls.some((c) => c.init?.method === 'PATCH')).toBe(true))
+  expect(patchBody(calls).digest).toBe('hourly')
+
+  await waitFor(() => expect(screen.queryByLabelText('Name')).not.toBeInTheDocument())
+  fireEvent.click(screen.getByRole('button', { name: 'Kanal hinzufügen' }))
+  fireEvent.change(screen.getByRole('combobox', { name: 'Zustellung' }), {
+    target: { value: 'daily' },
+  })
+  expect(screen.getByLabelText('um')).toHaveValue('18:00')
 })

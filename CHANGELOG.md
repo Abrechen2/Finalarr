@@ -2,6 +2,19 @@
 
 All notable changes to Finalarr are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow SemVer.
 
+## [Unreleased]
+
+### Added
+
+- Collect a channel's reports into one hourly or daily message, grouped by type with
+  complete seasons first. New episodes of a season share a line, and a complete
+  season replaces its episode and finale lines. Set it per channel under
+  Settings → Channels; existing channels keep sending at once. Schema 0019.
+
+### Fixed
+
+- Line breaks in Discord messages and other plain-text services are kept.
+
 ## [1.1.0] – 2026-12-23
 
 **Finalarr now shows which complete seasons you have yet to watch.** Connect

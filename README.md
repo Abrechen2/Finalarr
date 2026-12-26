@@ -50,7 +50,8 @@ rating and find other shows in your library that share its genres.
 **Sonarr v4 is enough** for completion alerts. Finalarr reads your library, groups
 new episodes into one message per batch and skips files you already had when you
 started following a show. You can connect multiple Sonarr instances, pick series
-by tag and set quiet hours. Finalarr never requests downloads.
+by tag, set quiet hours and collect reports into one hourly or daily message.
+Finalarr never requests downloads.
 
 **Emby, Jellyfin, Plex or [Trakt](docs/TRAKT.md)** add viewing history. If Kodi
 already reports to Trakt, connect that account to Finalarr. Review the matches

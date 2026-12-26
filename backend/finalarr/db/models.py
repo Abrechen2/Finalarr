@@ -249,6 +249,8 @@ class Channel(Base):
     language: Mapped[str] = mapped_column(String(5), default="de")
     event_filter_json: Mapped[str] = mapped_column(Text, default="[]")
     quiet_hours_json: Mapped[str | None] = mapped_column(Text)
+    # None: send at once; "hourly" or "HH:MM" (daily): collect into one message.
+    digest: Mapped[str | None] = mapped_column(String(6))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     deliveries: Mapped[list[Delivery]] = relationship(

@@ -5,6 +5,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
+import requests
 
 from finalarr.notify.sender import AppriseSender, SendError
 
@@ -46,3 +47,26 @@ def test_http_error_becomes_a_send_error(endpoint):
 def test_unusable_url_is_a_send_error():
     with pytest.raises(SendError, match="not accepted"):
         AppriseSender().send("nonsense://x", "x")
+
+
+MULTILINE = "<b>Komplett (2)</b>\n• A\n• B\n\n<b>News</b>\n• C"
+
+
+def test_services_that_take_html_get_the_body_unchanged(endpoint):
+    url, received, _ = endpoint
+    AppriseSender().send(url, MULTILINE)
+    assert received[0]["message"] == MULTILINE
+
+
+def test_line_breaks_survive_the_conversion_to_plain_text(monkeypatch):
+    posted = []
+
+    def post(_self, method, url, **kwargs):
+        posted.append(json.loads(kwargs["data"]))
+        response = requests.Response()
+        response.status_code = 204
+        return response
+
+    monkeypatch.setattr(requests.Session, "request", post)
+    AppriseSender().send(f"discord://{'1' * 18}/{'a' * 68}", MULTILINE)
+    assert posted[0]["content"].endswith("Komplett (2)\n• A\n• B\n\nNews\n• C")

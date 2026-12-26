@@ -225,3 +225,95 @@ def test_quiet_hours_end_at_local_time_after_a_database_round_trip(env):
     clock["now"] = datetime(2026, 11, 21, 8, 0, 30, tzinfo=UTC)  # 09:00:30 in Berlin
     worker.run()
     assert len(sender.sent) == 1
+
+
+def add_dated_event(db, created, **payload):
+    event_id = add_event(db, kind="season_complete", **payload)
+    with db.session() as s:
+        s.get_one(m.Event, event_id).created_at = created
+        s.commit()
+    return event_id
+
+
+def test_daily_digest_collects_into_one_message(env):
+    db, box, sender, worker, clock = env
+    add_channel(db, box, digest="18:00")
+    add_channel(db, box, "now", url="tgram://1/now")
+    add_dated_event(db, NOW, title="One")
+    add_dated_event(db, NOW, title="Two", extra=1)
+    worker.run()
+    assert [url for url, _ in sender.sent] == ["tgram://1/now"] * 2
+    waiting = [d for d in deliveries(db) if d[0] == "TG"]
+    assert waiting == [("TG", "pending", 0, None)] * 2
+    sender.sent.clear()
+    clock["now"] = NOW.replace(hour=18)
+    worker.run()
+    [(_, body)] = sender.sent
+    assert "Komplett (2)" in body
+    assert "One" in body
+    assert "Two" in body
+    assert {status for _, status, *_ in deliveries(db)} == {"sent"}
+    clock["now"] += timedelta(days=1)
+    worker.run()
+    assert len(sender.sent) == 1  # nothing new, no message
+
+
+def test_digest_holds_more_reports_than_one_batch(env):
+    from finalarr.services.delivery import BATCH
+
+    db, box, sender, worker, clock = env
+    add_channel(db, box, digest="18:00")
+    for n in range(BATCH + 5):
+        add_dated_event(db, NOW, **{f"k{i}": 1 for i in range(n)})
+    clock["now"] = NOW.replace(hour=18)
+    worker.run()
+    assert f"Komplett ({BATCH + 5})" in sender.sent[0][1]
+    assert {status for _, status, *_ in deliveries(db)} == {"sent"}
+
+
+def test_failed_digest_is_retried_as_a_whole(env):
+    db, box, sender, worker, clock = env
+    add_channel(db, box, digest="18:00")
+    add_dated_event(db, NOW)
+    add_dated_event(db, NOW, extra=1)
+    clock["now"] = NOW.replace(hour=18)
+    sender.fail_with = "timeout"
+    worker.run()
+    assert deliveries(db) == [("TG", "pending", 1, "timeout")] * 2
+    sender.fail_with = None
+    clock["now"] += BACKOFF[0]
+    worker.run()
+    assert "Komplett (2)" in sender.sent[-1][1]
+
+
+def test_digest_waits_for_quiet_hours_and_skips_disabled_channels(env):
+    db, box, sender, worker, clock = env
+    add_channel(db, box, digest="18:00", quiet_hours_json='{"start": "17:00", "end": "19:00"}')
+    off = add_channel(db, box, "off", digest="18:00")
+    add_dated_event(db, NOW)
+    with db.session() as s:
+        s.get_one(m.Channel, off).enabled = False
+        s.commit()
+    clock["now"] = NOW.replace(hour=18)
+    worker.run()
+    assert sender.sent == []
+    assert [d[1] for d in deliveries(db)] == ["pending", "failed"]
+    clock["now"] = NOW.replace(hour=19)
+    worker.run()
+    assert len(sender.sent) == 1
+
+
+def test_switching_the_digest_off_releases_waiting_reports(env):
+    from finalarr.services.delivery import reschedule
+
+    db, box, sender, worker, _ = env
+    cid = add_channel(db, box, digest="18:00")
+    add_dated_event(db, NOW)
+    worker.run()
+    assert sender.sent == []
+    with db.session() as s:
+        s.get_one(m.Channel, cid).digest = None
+        reschedule(s, cid, NOW)
+        s.commit()
+    worker.run()
+    assert len(sender.sent) == 1

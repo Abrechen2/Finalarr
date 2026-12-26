@@ -355,6 +355,13 @@
     "quietFrom": "von",
     "quietTo": "bis",
     "quietOff": "keine Ruhezeit",
+    "delivery": "Zustellung",
+    "deliveryHint": "Gesammelt kommt eine Nachricht, nach Art gruppiert. Gibt es nichts Neues, kommt keine (Zeitzone des Containers).",
+    "deliveryNow": "Sofort",
+    "deliveryHourly": "Stündlich gesammelt",
+    "deliveryDaily": "Täglich gesammelt",
+    "deliveryAt": "um",
+    "deliveryDailyAt": "täglich um {{time}} gesammelt",
     "edit": "Bearbeiten",
     "keepSecret": "Leer lassen, um den gespeicherten Wert zu behalten"
   },

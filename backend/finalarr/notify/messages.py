@@ -30,6 +30,13 @@ _TEXT = {
         "sonarr_searched": "📥 <b>{title}</b> Staffel {s}: in Sonarr überwacht, Suche gestartet",
         "sonarr_failed": "⚠️ <b>{title}</b> Staffel {s}: konnte in Sonarr nicht überwacht werden",
         "open": "offen",
+        "digest_complete": "✅ <b>Komplett ({n})</b>",
+        "digest_finale": "🏁 <b>Finale ({n})</b>",
+        "digest_available": "📺 <b>Neue Folgen ({n})</b>",
+        "digest_delayed": "⏸️ <b>Verschoben ({n})</b>",
+        "digest_announced": "📅 <b>Angekündigt ({n})</b>",
+        "digest_news": "📰 <b>News ({n})</b>",
+        "digest_sonarr": "📥 <b>Sonarr ({n})</b>",
         "typed_news": "{icon} <b>{title}</b> – {kind}: {headline}",
         "kinds": "Absetzung|Verschiebung|Verlängerung|Ankündigung|Termin|Trailer",
         "quote": "„{text}“",
@@ -55,6 +62,13 @@ _TEXT = {
         "sonarr_searched": "📥 <b>{title}</b> season {s}: now monitored in Sonarr, search started",
         "sonarr_failed": "⚠️ <b>{title}</b> season {s}: could not be monitored in Sonarr",
         "open": "open",
+        "digest_complete": "✅ <b>Complete ({n})</b>",
+        "digest_finale": "🏁 <b>Finale ({n})</b>",
+        "digest_available": "📺 <b>New episodes ({n})</b>",
+        "digest_delayed": "⏸️ <b>Postponed ({n})</b>",
+        "digest_announced": "📅 <b>Announced ({n})</b>",
+        "digest_news": "📰 <b>News ({n})</b>",
+        "digest_sonarr": "📥 <b>Sonarr ({n})</b>",
         "typed_news": "{icon} <b>{title}</b> – {kind}: {headline}",
         "kinds": "cancelled|delayed|renewed|announced|date|trailer",
         "quote": "“{text}”",
@@ -90,6 +104,33 @@ def channel_test_text(language: str) -> str:
 def render(
     event_type: str, payload: dict[str, Any], language: str, finalarr_url: str | None
 ) -> str:
+    links = _links(_targets(event_type, payload, language, finalarr_url))
+    text = _text(event_type, payload, language)
+    return text + "\n" + " · ".join(links) if links else text
+
+
+def digest_heading(section: str, count: int, language: str) -> str:
+    return _texts(language)[f"digest_{section}"].format(n=count)
+
+
+def digest_line(
+    event_type: str, payload: dict[str, Any], language: str, finalarr_url: str | None
+) -> str:
+    """The report on one line: the heading has the icon, one link is enough, no quote."""
+    text = _text(event_type, {**payload, "evidence": None}, language).partition(" ")[2]
+    links = _links(_targets(event_type, payload, language, finalarr_url))
+    return " · ".join([text, *links[:1]])
+
+
+def _targets(
+    event_type: str, payload: dict[str, Any], language: str, finalarr_url: str | None
+) -> list[tuple[str, Any]]:
+    if event_type == "news_mention":
+        return [(_texts(language)["article"], payload.get("link")), ("Finalarr", finalarr_url)]
+    return [("Finalarr", finalarr_url), ("Sonarr", payload.get("sonarr_url"))]
+
+
+def _text(event_type: str, payload: dict[str, Any], language: str) -> str:
     texts = _texts(language)
     values = {
         "title": escape(str(payload.get("title", "?"))),
@@ -128,8 +169,7 @@ def render(
         text += texts[detail].format(date=day, expected=values["expected"])
     if event_type == "news_mention":
         text = _typed_news(text, payload, values, texts)
-        return text + _links([(texts["article"], payload.get("link")), ("Finalarr", finalarr_url)])
-    return text + _links([("Finalarr", finalarr_url), ("Sonarr", payload.get("sonarr_url"))])
+    return text
 
 
 def _typed_news(
@@ -155,10 +195,9 @@ def _when(first_air: str, day_format: str) -> str:
     return str(day.year) if (day.month, day.day) == (1, 1) else day.strftime(day_format)
 
 
-def _links(targets: list[tuple[str, Any]]) -> str:
-    links = [
+def _links(targets: list[tuple[str, Any]]) -> list[str]:
+    return [
         f'<a href="{escape(url, quote=True)}">{name}</a>'
         for name, url in targets
         if isinstance(url, str) and url.startswith(("http://", "https://"))
     ]
-    return "\n" + " · ".join(links) if links else ""

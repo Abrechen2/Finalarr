@@ -159,3 +159,14 @@ def test_quiet_hours_round_trip_and_validation(api, channel):
     )
     assert api.patch(url, json={"quiet_hours": None}).get_json()["quiet_hours"] is None
     assert channel["quiet_hours"] is None
+
+
+def test_digest_round_trip_and_validation(api, channel):
+    url = f"/api/v1/channels/{channel['id']}"
+    assert channel["digest"] is None
+    for value in ("18:00", "hourly"):
+        assert api.patch(url, json={"digest": value}).get_json()["digest"] == value
+    assert api.patch(url, json={"name": "x"}).get_json()["digest"] == "hourly"
+    for bad in ("25:00", "daily", "18:00\n"):
+        assert api.patch(url, json={"digest": bad}).status_code == 400
+    assert api.patch(url, json={"digest": None}).get_json()["digest"] is None
