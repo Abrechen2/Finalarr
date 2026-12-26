@@ -2,7 +2,7 @@
 
 All notable changes to Finalarr are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow SemVer.
 
-## [Unreleased]
+## [1.2.0] – not released yet
 
 ### Added
 
