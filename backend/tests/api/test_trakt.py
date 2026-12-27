@@ -49,15 +49,40 @@ def responses(monkeypatch):
 
     def request(method, url, **kwargs):
         response = requests.Response()
+        body = docs[url]
         if url.startswith(API):
             assert kwargs["headers"]["Authorization"] == "Bearer access"
-        body = docs[url]
+        else:
+            docs["sent"].append((url.removeprefix(AUTH), kwargs["json"]))
+        if isinstance(body, list):
+            body = _page(body, kwargs["params"], response)
         response.status_code = body if isinstance(body, int) else 200
         response._content = json.dumps(body).encode()
         return response
 
+    docs["sent"] = []
     monkeypatch.setattr(requests, "request", request)
     return docs
+
+
+def _page(rows, params, response):
+    """Trakt since 2026-07-03: at most 100 rows a page, the last page repeats when
+    asked for more, and seasons only with ``extended=progress``."""
+    size = min(int(params.get("limit", 100)), 100)
+    pages = max(1, -(-len(rows) // size))
+    page = min(int(params.get("page", 1)), pages)
+    response.headers.update(
+        {
+            "X-Pagination-Page": str(page),
+            "X-Pagination-Limit": str(size),
+            "X-Pagination-Page-Count": str(pages),
+            "X-Pagination-Item-Count": str(len(rows)),
+        }
+    )
+    rows = rows[(page - 1) * size : page * size]
+    if params.get("extended") != "progress":
+        rows = [{k: v for k, v in row.items() if k != "seasons"} for row in rows]
+    return rows
 
 
 def test_preview_confirm_sync_reconnect_and_failure(api, app, instance, responses):
@@ -181,3 +206,73 @@ def test_explicit_follow_permission_can_be_changed(api, app, instance, responses
     with db.session() as s:
         assert s.get_one(m.Series, sid).followed
     assert api.patch(url, json={"allow_follow": False}).get_json()["allow_follow"] is False
+
+
+def test_new_apps_connect_without_a_client_secret(api, app, responses):
+    device = api.post(ROOT + "device", json={"client_id": "test", "client_secret": ""}).get_json()
+    preview = api.post(ROOT + "preview", json={"ticket": device["ticket"]}).get_json()
+    account = api.post(ROOT + "confirm", json={"ticket": preview["ticket"]}).get_json()
+    db, box = app.extensions["finalarr.db"], app.extensions["finalarr.secrets"]
+    with db.session() as s:
+        server = s.get_one(m.MediaServer, account["id"])
+        creds = json.loads(box.decrypt(server.token_enc))
+        server.token_enc = box.encrypt(json.dumps({**creds, "expires": 0}))
+        s.commit()
+    responses[AUTH + "token"] = {
+        "access_token": "access",
+        "refresh_token": "rotated",
+        "expires_in": 604800,
+    }
+    WatchSync(db, box).run()
+    assert [route for route, _ in responses["sent"]] == ["device/code", "device/token", "token"]
+    assert not any("client_secret" in body for _, body in responses["sent"])
+    with db.session() as s:
+        assert s.get_one(m.MediaServer, account["id"]).last_error is None
+
+
+def test_a_client_secret_from_an_older_app_is_still_sent(api, responses):
+    device = api.post(ROOT + "device", json={"client_id": "test", "client_secret": "old"})
+    api.post(ROOT + "preview", json={"ticket": device.get_json()["ticket"]})
+    assert responses["sent"][-1][1]["client_secret"] == "old"
+
+
+def test_history_reads_every_page(responses):
+    row = responses[API + "sync/watched/shows"][0]
+    responses[API + "sync/watched/shows"] = [
+        {**row, "show": {"title": str(n), "ids": {"tvdb": n, "trakt": n}}} for n in range(250)
+    ]
+    items = TraktAccount({"client_id": "test", "access": "access"}).watched("alex")
+    assert len(items) == 500
+    assert {i.series_tvdb for i in items} == set(range(250))
+
+
+def test_a_full_page_without_a_page_count_is_not_the_whole_history(monkeypatch):
+    def request(method, url, **kwargs):
+        response = requests.Response()
+        response.status_code = 200
+        response._content = json.dumps([{"show": SHOW, "seasons": []}] * 100).encode()
+        return response
+
+    monkeypatch.setattr(requests, "request", request)
+    with pytest.raises(MediaError):
+        TraktAccount({"client_id": "test", "access": "access"}).watched("alex")
+
+
+@pytest.mark.parametrize(
+    ("status", "message"), [(410, "code expired"), (418, "declined"), (404, "HTTP 404")]
+)
+def test_a_code_that_cannot_succeed_says_why(api, responses, status, message):
+    device = api.post(ROOT + "device", json={"client_id": "test"}).get_json()
+    responses[AUTH + "device/token"] = status
+    answer = api.post(ROOT + "preview", json={"ticket": device["ticket"]})
+    assert answer.status_code == 502
+    assert message in answer.get_json()["error"]["message"]
+
+
+def test_unknown_client_id_and_expired_login_say_what_to_do(api, responses):
+    responses[AUTH + "device/code"] = 401
+    answer = api.post(ROOT + "device", json={"client_id": "typo"})
+    assert "client ID" in answer.get_json()["error"]["message"]
+    responses[AUTH + "token"] = 400
+    with pytest.raises(MediaError, match="connect the account again"):
+        TraktAccount({"client_id": "test", "refresh": "old", "expires": 0}, lambda _: None)

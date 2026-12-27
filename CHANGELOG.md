@@ -22,6 +22,11 @@ All notable changes to Finalarr are documented here. Format: [Keep a Changelog](
 ### Fixed
 
 - Line breaks in Discord messages and other plain-text services are kept.
+- Connecting Trakt works again. Trakt no longer issues a client secret for new
+  applications, so the field is optional. Watched episodes are requested the way
+  Trakt expects since July 2026 and read page by page; before, every import stopped
+  with "Incomplete Trakt history". The form now says what to enter on Trakt, and a
+  declined or expired code or a wrong client ID is named as such.
 
 ## [1.1.0] – 2026-12-23
 

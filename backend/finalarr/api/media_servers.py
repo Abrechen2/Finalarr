@@ -19,7 +19,7 @@ from finalarr.db.models import MediaServer, MediaUser, Series, WatchedEpisode
 from finalarr.services.images import image_path
 from finalarr.services.watch_sync import _rows, _series_by_tvdb
 from finalarr.sources.media import MediaClient, MediaError, client_for
-from finalarr.sources.media.trakt import TraktAccount, oauth
+from finalarr.sources.media.trakt import TraktAccount, TraktHttpError, oauth
 from finalarr.sources.sonarr import validate_base_url
 
 bp = Blueprint("media_servers", __name__, url_prefix="/api/v1/media-servers")
@@ -239,7 +239,7 @@ def sync_server(server_id: int) -> ResponseReturnValue:
 
 class DeviceIn(BaseModel):
     client_id: str = Field(min_length=1, max_length=256)
-    client_secret: str = Field(min_length=1, max_length=256)
+    client_secret: str = Field(default="", max_length=256)
 
 
 class TicketIn(BaseModel):
@@ -289,9 +289,10 @@ def preview() -> ResponseReturnValue:
             client_secret=codes["client_secret"],
         )
     except MediaError as e:
-        if str(e) == "Trakt HTTP 400":
+        status = e.status if isinstance(e, TraktHttpError) else None
+        if status == 400:
             return {"pending": True}
-        if str(e) == "Trakt HTTP 429":
+        if status == 429:
             return {"pending": True, "slow": True}
         raise ApiProblem(502, "media_unreachable", str(e)) from None
     try:

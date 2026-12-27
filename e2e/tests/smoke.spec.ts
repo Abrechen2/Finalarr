@@ -123,7 +123,6 @@ test('Trakt previews the account before enabling sync', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByText('Trakt verbinden oder erneut anmelden').click()
   await page.getByLabel('Client ID', { exact: true }).fill('mock')
-  await page.getByLabel('Client Secret').fill('mock')
   await page.getByRole('button', { name: 'Gerätecode anfordern' }).click()
   await expect(page.getByText('TEST-CODE')).toBeVisible()
   await expect(page.getByText('Kodi user')).toBeVisible()

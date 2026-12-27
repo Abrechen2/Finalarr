@@ -5,10 +5,16 @@ connection to Kodi. Each connected Trakt profile appears as a viewer. Everyone w
 access to this Finalarr instance can see the imported data.
 
 1. Open **Settings → Media servers & Trakt → Connect or reconnect Trakt**.
-2. [Register a Trakt application](https://trakt.tv/oauth/applications/new). Use
-   `urn:ietf:wg:oauth:2.0:oob` for the redirect URI. Enter the client ID and secret
-   over HTTPS or on localhost. A public metadata key alone cannot read your profile.
-3. Request a device code and enter it at the Trakt URL shown. Keep Finalarr open.
+2. [Register a Trakt application](https://developer.trakt.tv/apps/new). Trakt asks for
+   a verified GitHub account first. A **Development** app is enough.
+   - **Redirect URIs:** `urn:ietf:wg:oauth:2.0:oob`, exactly as written. Trakt warns
+     that it is insecure and still saves it. Finalarr signs in with a device code, so
+     nothing is ever sent to this address.
+   - **Allowed origins:** leave empty. Only the Finalarr server talks to Trakt.
+3. Enter the client ID in Finalarr over HTTPS or on localhost. New Trakt applications
+   have no client secret, so leave that field empty. If your older application has
+   one, you can enter it. Request a device code and enter it at the Trakt URL shown.
+   Keep Finalarr open.
 4. Review matched titles and missing IDs. Confirm within ten minutes. Automatic
    following is optional and also depends on the global thresholds. With it enabled,
    recent plays from before setup can start following a show on the first sync.

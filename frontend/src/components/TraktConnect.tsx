@@ -12,6 +12,8 @@ type Preview = {
   missing: string[]
   listed: number
 }
+// Must match the redirect URI the backend sends when it renews a login.
+const REDIRECT_URI = 'urn:ietf:wg:oauth:2.0:oob'
 const button =
   'rounded-control bg-accent px-3 py-2 text-sm font-bold text-on-accent disabled:opacity-60'
 const post = <T,>(action: string, body: object, signal?: AbortSignal) =>
@@ -161,17 +163,26 @@ export function TraktConnect() {
             className="text-accent underline"
             target="_blank"
             rel="noreferrer"
-            href="https://trakt.tv/oauth/applications/new"
+            href="https://developer.trakt.tv/apps/new"
           >
             {t('view.register')}
           </a>
+          <dl className="grid gap-1 text-muted">
+            <dt className="font-bold">Redirect URIs</dt>
+            <dd>
+              <code className="select-all break-all">{REDIRECT_URI}</code>
+              <p>{t('view.redirectHint')}</p>
+            </dd>
+            <dt className="font-bold">Allowed origins</dt>
+            <dd>{t('view.originsHint')}</dd>
+          </dl>
           {['client_id', 'client_secret'].map((key, i) => (
             <label key={key}>
-              {i ? 'Client Secret' : 'Client ID'}
+              {i ? t('view.secret') : 'Client ID'}
               <input
                 autoComplete="off"
                 className="block w-full rounded-control border border-line bg-bg p-2"
-                required
+                required={!i}
                 name={key}
                 type={i ? 'password' : 'text'}
               />
