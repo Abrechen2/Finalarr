@@ -53,6 +53,10 @@ started following a show. You can connect multiple Sonarr instances, pick series
 by tag, set quiet hours and collect reports into one hourly or daily message.
 Finalarr never requests downloads.
 
+**The library check** compares Sonarr with the files on disk every night: unknown or
+duplicate episodes, folders without a series, files that look like another show. It reads
+through Sonarr and only reports; nothing is moved, renamed or deleted.
+
 **Emby, Jellyfin, Plex or [Trakt](docs/TRAKT.md)** add viewing history. If Kodi
 already reports to Trakt, connect that account to Finalarr. Review the matches
 before importing. A watchlist entry never starts a download or follows a show by itself.

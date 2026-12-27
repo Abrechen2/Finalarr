@@ -15,6 +15,7 @@ export const EVENT_TYPES = [
   'news_mention',
   'episode_delayed',
   'sonarr_monitored',
+  'library_findings',
 ] as const
 export type EventType = (typeof EVENT_TYPES)[number]
 
@@ -38,6 +39,7 @@ export interface EventPayload {
   news_kind?: NewsKind
   evidence?: string | null
   searched?: boolean
+  more?: number
   error?: string | null
 }
 
@@ -137,6 +139,11 @@ export function formatEvent(
       return t(payload.searched ? 'event.sonarrSearched' : 'event.sonarrMonitored', {
         ...base,
         s: payload.season,
+      })
+    case 'library_findings':
+      return t(payload.more ? 'event.libraryFindingsMore' : 'event.libraryFindings', {
+        title: base.title,
+        more: payload.more,
       })
     case 'part_complete':
       if (payload.parts_mode === 'parts' && payload.part_title) {

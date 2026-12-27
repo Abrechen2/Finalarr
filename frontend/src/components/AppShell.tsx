@@ -3,6 +3,7 @@ import {
   CalendarDays,
   Eye,
   Ellipsis,
+  FolderSearch,
   Info,
   LayoutDashboard,
   ListVideo,
@@ -21,6 +22,7 @@ const NAV = [
   { to: '/watch', key: 'nav.watch', icon: Eye },
   { to: '/calendar', key: 'nav.calendar', icon: CalendarDays },
   { to: '/events', key: 'nav.events', icon: CalendarCheck },
+  { to: '/library', key: 'nav.library', icon: FolderSearch },
   { to: '/settings', key: 'nav.settings', icon: Settings },
   // On phones the bottom bar has no room for it; the header links it instead.
   { to: '/about', key: 'nav.about', icon: Info, wideOnly: true },
@@ -77,7 +79,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {t('view.more')}
             </summary>
             <div className="absolute right-0 bottom-full mb-3 grid min-w-44 gap-1 rounded-card border border-line bg-surface p-2 shadow-lg">
-              {NAV.slice(4, 6).map(({ to, key, icon: Icon }) => (
+              {NAV.slice(4, 7).map(({ to, key, icon: Icon }) => (
                 <NavLink
                   key={to}
                   to={to}

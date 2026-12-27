@@ -142,7 +142,11 @@ class DeliveryWorker:
         return quiet_until(QuietHours(window["start"], window["end"]), now, self._zone)
 
     def _link(self, event: m.Event) -> str | None:
-        if not self._public_url or not event.series_id:
+        if not self._public_url:
+            return None
+        if event.type == "library_findings":
+            return f"{self._public_url}/library"
+        if not event.series_id:
             return None
         return f"{self._public_url}/series/{event.series_id}"
 

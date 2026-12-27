@@ -317,3 +317,11 @@ def test_switching_the_digest_off_releases_waiting_reports(env):
         s.commit()
     worker.run()
     assert len(sender.sent) == 1
+
+
+def test_library_findings_link_to_the_library(env):
+    db, box, sender, worker, _ = env
+    add_channel(db, box)
+    add_event(db, kind="library_findings")
+    worker.run()
+    assert "https://finalarr.lan/library" in sender.sent[0][1]

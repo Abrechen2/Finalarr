@@ -10,6 +10,14 @@ All notable changes to Finalarr are documented here. Format: [Keep a Changelog](
   complete seasons first. New episodes of a season share a line, and a complete
   season replaces its episode and finale lines. Set it per channel under
   Settings → Channels; existing channels keep sending at once. Schema 0019.
+- **Library**, a new page that shows where Sonarr, the files and the series do not match:
+  files for episodes Sonarr does not know, duplicates, untracked files, folders without
+  a series, and series whose files have the wrong length or name another show. Aired,
+  missing episodes that Sonarr does not monitor are listed apart as hints. The check runs
+  every night and on request, reads through Sonarr (no access to your media needed) and
+  changes nothing. Findings can be ignored. Schema 0020.
+- New report type "Library: new findings". Channels with a selection of report types
+  leave it out until you tick it; channels that receive every type include it.
 
 ### Fixed
 

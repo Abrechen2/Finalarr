@@ -29,6 +29,8 @@ _TEXT = {
         "sonarr_monitored": "📥 <b>{title}</b> Staffel {s}: in Sonarr überwacht",
         "sonarr_searched": "📥 <b>{title}</b> Staffel {s}: in Sonarr überwacht, Suche gestartet",
         "sonarr_failed": "⚠️ <b>{title}</b> Staffel {s}: konnte in Sonarr nicht überwacht werden",
+        "library_findings": "🔎 <b>Bibliothek</b>: neue Funde bei {title}",
+        "more": " und {more} weiteren",
         "open": "offen",
         "digest_complete": "✅ <b>Komplett ({n})</b>",
         "digest_finale": "🏁 <b>Finale ({n})</b>",
@@ -37,6 +39,7 @@ _TEXT = {
         "digest_announced": "📅 <b>Angekündigt ({n})</b>",
         "digest_news": "📰 <b>News ({n})</b>",
         "digest_sonarr": "📥 <b>Sonarr ({n})</b>",
+        "digest_library": "🔎 <b>Bibliothek ({n})</b>",
         "typed_news": "{icon} <b>{title}</b> – {kind}: {headline}",
         "kinds": "Absetzung|Verschiebung|Verlängerung|Ankündigung|Termin|Trailer",
         "quote": "„{text}“",
@@ -61,6 +64,8 @@ _TEXT = {
         "sonarr_monitored": "📥 <b>{title}</b> season {s}: now monitored in Sonarr",
         "sonarr_searched": "📥 <b>{title}</b> season {s}: now monitored in Sonarr, search started",
         "sonarr_failed": "⚠️ <b>{title}</b> season {s}: could not be monitored in Sonarr",
+        "library_findings": "🔎 <b>Library</b>: new findings for {title}",
+        "more": " and {more} more",
         "open": "open",
         "digest_complete": "✅ <b>Complete ({n})</b>",
         "digest_finale": "🏁 <b>Finale ({n})</b>",
@@ -69,6 +74,7 @@ _TEXT = {
         "digest_announced": "📅 <b>Announced ({n})</b>",
         "digest_news": "📰 <b>News ({n})</b>",
         "digest_sonarr": "📥 <b>Sonarr ({n})</b>",
+        "digest_library": "🔎 <b>Library ({n})</b>",
         "typed_news": "{icon} <b>{title}</b> – {kind}: {headline}",
         "kinds": "cancelled|delayed|renewed|announced|date|trailer",
         "quote": "“{text}”",
@@ -169,6 +175,8 @@ def _text(event_type: str, payload: dict[str, Any], language: str) -> str:
         text += texts[detail].format(date=day, expected=values["expected"])
     if event_type == "news_mention":
         text = _typed_news(text, payload, values, texts)
+    if event_type == "library_findings" and payload.get("more"):
+        text += texts["more"].format(more=int(payload["more"]))
     return text
 
 

@@ -12,6 +12,7 @@ from sqlalchemy.orm import selectinload
 
 from finalarr.api.common import database
 from finalarr.api.events import event_view
+from finalarr.api.library import open_findings
 from finalarr.api.series import counted, season_summary
 from finalarr.db.models import (
     Channel,
@@ -153,6 +154,7 @@ def dashboard() -> ResponseReturnValue:
             "ready": ready,
             "connected": connected,
             "attention": attention,
+            "library_findings": open_findings(s),
             "upcoming_finales": [
                 {**c, "episode": c["finale_episode"], "air_date": c["finale_air_date"]}
                 for c in finales

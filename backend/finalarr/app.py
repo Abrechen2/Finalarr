@@ -21,6 +21,7 @@ from finalarr.api import (
     events,
     images,
     instances,
+    library,
     media_servers,
     rules,
     series,
@@ -43,6 +44,7 @@ from finalarr.services.announcements import AnnouncementWatcher, SeasonSource
 from finalarr.services.delivery import DeliveryWorker, create_deliveries
 from finalarr.services.enricher import AnimeEnricher
 from finalarr.services.fribb import refresh_if_stale
+from finalarr.services.library_check import LibraryChecker
 from finalarr.services.mal_backup import MalSequelWatcher
 from finalarr.services.news import NewsWatcher, anilist_titles
 from finalarr.services.reconcile_queue import enqueue
@@ -68,6 +70,8 @@ ANNOUNCEMENTS_EVERY_SECONDS = 6 * 60 * 60
 NEWS_EVERY_SECONDS = 30 * 60
 DELIVER_EVERY_SECONDS = 10
 MEDIA_EVERY_SECONDS = 30 * 60
+# How often to look whether the nightly (or a requested) library check is due.
+LIBRARY_EVERY_SECONDS = 15 * 60
 
 
 def extras_sources(settings: Settings, cache: JsonCache, anilist: CachedAnilist) -> ExtrasSources:
@@ -167,6 +171,12 @@ def create_app(settings: Settings | None = None, static_dir: Path | None = None)
     )
 
     watch_sync = WatchSync(database, box)
+    library_checker = LibraryChecker(
+        database,
+        box,
+        on_events=lambda s, events: create_deliveries(s, events),
+        zone=local_zone(),
+    )
 
     def announcement_cycle() -> None:
         watcher.run()
@@ -181,6 +191,7 @@ def create_app(settings: Settings | None = None, static_dir: Path | None = None)
             ("announcements", announcement_cycle, ANNOUNCEMENTS_EVERY_SECONDS),
             ("news", news.run, NEWS_EVERY_SECONDS),
             ("media", watch_sync.run, MEDIA_EVERY_SECONDS),
+            ("library", library_checker.run, LIBRARY_EVERY_SECONDS),
             ("deliver", delivery.run, DELIVER_EVERY_SECONDS),
         ],
     )
@@ -197,6 +208,8 @@ def create_app(settings: Settings | None = None, static_dir: Path | None = None)
 
     app.extensions["finalarr.nudge_anilist"] = nudge_sources
     app.extensions["finalarr.nudge_media"] = lambda: scheduler.run_soon("media")
+    app.extensions["finalarr.library"] = library_checker
+    app.extensions["finalarr.nudge_library"] = lambda: scheduler.run_soon("library")
     app.extensions["finalarr.watcher"] = watcher
     app.register_blueprint(instances.bp)
     app.register_blueprint(webhook.bp)
@@ -213,6 +226,7 @@ def create_app(settings: Settings | None = None, static_dir: Path | None = None)
     app.register_blueprint(watch.bp)
     app.register_blueprint(images.bp)
     app.register_blueprint(episodes.bp)
+    app.register_blueprint(library.bp)
     app.extensions["finalarr.feed_limiter"] = RateLimiter(FEED_READS_PER_MINUTE, 60)
     spa_dir = static_dir or Path(os.environ.get("FINALARR_STATIC_DIR", _DEFAULT_STATIC_DIR))
 

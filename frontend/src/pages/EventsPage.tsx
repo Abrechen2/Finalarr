@@ -46,6 +46,12 @@ export function EventRow({ event, compact = false }: { event: EventView; compact
   )
   const loc = useLocation()
   const from = loc.pathname + loc.search
+  const target =
+    event.type === 'library_findings'
+      ? '/library'
+      : event.series_id
+        ? `/series/${event.series_id}`
+        : null
   const text = formatEvent(t, event.type, event.payload, i18n.language)
   return (
     <li
@@ -66,13 +72,13 @@ export function EventRow({ event, compact = false }: { event: EventView; compact
         </span>
       )}
       <span className="min-w-0 basis-full text-sm [overflow-wrap:anywhere] md:flex-1">
-        {event.series_id ? (
+        {target ? (
           <Link
             state={compact ? undefined : { from }}
             onClick={() => {
               if (!compact) rememberScroll(from)
             }}
-            to={`/series/${event.series_id}`}
+            to={target}
             className="hover:text-accent"
           >
             {text}

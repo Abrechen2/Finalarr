@@ -41,6 +41,7 @@ export interface Dashboard {
   connected?: boolean
   ready?: LibraryItem[]
   attention?: LibraryItem[]
+  library_findings?: number
   airing: Card[]
   premieres?: Array<{
     series_id: number
@@ -180,6 +181,13 @@ export function DashboardPage() {
     <>
       <PageTitle>{t('dashboard.title')}</PageTitle>
       {incomplete && <Setup steps={d.onboarding} />}
+      {Boolean(d.library_findings) && (
+        <p className="mb-4 text-sm">
+          <Link className="text-accent hover:underline" to="/library">
+            {t('dashboard.libraryFindings', { count: d.library_findings })}
+          </Link>
+        </p>
+      )}
       {hidden.length > 0 && (
         <div className="mb-4 flex flex-wrap gap-4 text-sm">
           <Link className="text-accent" to="/watch?list=hidden">

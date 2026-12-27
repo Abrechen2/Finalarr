@@ -5,10 +5,14 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 from finalarr.sources.sonarr import (
+    DiskFile,
+    LibrarySeries,
+    RootFolder,
     SonarrEpisode,
     SonarrResponseError,
     SonarrSeries,
     SonarrUnreachable,
+    TrackedEpisodeFile,
 )
 
 BASE_AIR = datetime(2026, 1, 5, 15, tzinfo=UTC)
@@ -58,6 +62,11 @@ class FakeSonarr:
         self.down = False
         self.tag_labels: dict[int, str] = {}
         self.refuse_writes = False
+        self.disk: dict[int, list[str]] = {}
+        self.tracked: dict[int, list[tuple[str, int, str | None]]] = {}
+        self.unmapped: list[str] = []
+        self.root_accessible = True
+        self.broken: dict[int, Exception] = {}
 
     def add(self, series: SonarrSeries, episodes=()) -> None:
         self.series_by_id[series.id] = series
@@ -83,6 +92,45 @@ class FakeSonarr:
     def episodes(self, series_id: int):
         self._check(f"episodes:{series_id}")
         return list(self.episodes_by_series.get(series_id, []))
+
+    def library_series(self):
+        self._check("library_series")
+        return [
+            LibrarySeries.model_validate(
+                {**s.model_dump(by_alias=True), "path": f"/tv/{s.title}", "id": s.id}
+            )
+            for s in self.series_by_id.values()
+        ]
+
+    def disk_files(self, path: str):
+        self._check(f"disk:{path}")
+        sid = next(s.id for s in self.series_by_id.values() if path == f"/tv/{s.title}")
+        if sid in self.broken:
+            raise self.broken[sid]
+        return [DiskFile(path=f"{path}/{name}") for name in self.disk.get(sid, [])]
+
+    def episode_files(self, series_id: int):
+        self._check(f"episode_files:{series_id}")
+        root = f"/tv/{self.series_by_id[series_id].title}"
+        return [
+            TrackedEpisodeFile.model_validate(
+                {
+                    "path": f"{root}/{name}",
+                    "seasonNumber": season,
+                    "mediaInfo": {"runTime": length} if length else None,
+                }
+            )
+            for name, season, length in self.tracked.get(series_id, [])
+        ]
+
+    def root_folders(self):
+        self._check("root_folders")
+        folders = [{"name": n, "path": f"/tv/{n}"} for n in self.unmapped]
+        return [
+            RootFolder.model_validate(
+                {"path": "/tv", "accessible": self.root_accessible, "unmappedFolders": folders}
+            )
+        ]
 
     def monitor_season(self, series_id: int, season_number: int):
         self._check(f"monitor:{series_id}:{season_number}")

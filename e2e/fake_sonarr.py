@@ -26,6 +26,7 @@ def series(sid, title, year, stype, seasons, slug=None):
         "year": year, "tvdbId": 300000 + sid, "seriesType": stype, "status": "continuing", "monitored": True,
         "images": [], "seasons": [{"seasonNumber": n, "monitored": True} for n in seasons],
         "tags": [1] if stype == "anime" else [],
+        "path": f"/tv/{title}", "alternateTitles": [], "runtime": 24 if stype == "anime" else 50,
     }
 
 
@@ -60,6 +61,22 @@ EPISODES = {
 }
 
 
+
+def files_of(sid):
+    """The files Sonarr tracks: one per episode that has one."""
+    show = next(s for s in SERIES if s["id"] == sid)
+    return [
+        {
+            "id": e["id"], "seriesId": sid, "seasonNumber": e["seasonNumber"],
+            "path": f"{show['path']}/{show['title']} - S{e['seasonNumber']:02d}E{e['episodeNumber']:02d}.mkv",
+            "mediaInfo": {"runTime": f"{show['runtime']}:00"},
+        }
+        for e in EPISODES[sid] if e["hasFile"]
+    ]
+
+
+# On disk but not tracked, for the library check.
+STRAY = {5: ["Frieren - S27E01.mkv", "Frieren - S27E02.mkv"]}
 HOOKS = []
 
 
@@ -80,6 +97,15 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if url.path == "/api/v3/system/status":
             return self._send(200, {"appName": "Sonarr", "version": "4.0.99-fake"})
+        if url.path == "/api/v3/filesystem/mediafiles":
+            show = next(s for s in SERIES if s["path"] == parse_qs(url.query)["path"][0])
+            stray = [f"{show['path']}/{name}" for name in STRAY.get(show["id"], [])]
+            return self._send(200, [{"path": p} for p in [f["path"] for f in files_of(show["id"])] + stray])
+        if url.path == "/api/v3/episodefile":
+            return self._send(200, files_of(int(parse_qs(url.query)["seriesId"][0])))
+        if url.path == "/api/v3/rootfolder":
+            folder = {"name": "Old Show (2001)", "path": "/tv/Old Show (2001)"}
+            return self._send(200, [{"path": "/tv", "accessible": True, "unmappedFolders": [folder]}])
         if url.path == "/api/v3/tag":
             return self._send(200, [{"id": 1, "label": "anime"}])
         if url.path == "/api/v3/series":

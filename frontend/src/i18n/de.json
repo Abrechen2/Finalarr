@@ -54,7 +54,8 @@
     "settings": "Einstellungen",
     "about": "Über",
     "calendar": "Kalender",
-    "watch": "Gesehen"
+    "watch": "Gesehen",
+    "library": "Bibliothek"
   },
   "brand": {
     "credit": "Ein Projekt von",
@@ -91,7 +92,9 @@
     "finaleIn": "Finale S{{s}}E{{e}} {{when}}",
     "finaleAired": "Finale S{{s}}E{{e}} ist ausgestrahlt, noch nicht in der Bibliothek",
     "finaleOpen": "Finale S{{s}}E{{e}}: Termin offen",
-    "finaleDate": "am {{date}}"
+    "finaleDate": "am {{date}}",
+    "libraryFindings_one": "{{count}} Fund in der Bibliothek",
+    "libraryFindings_other": "{{count}} Funde in der Bibliothek"
   },
   "series": {
     "title": "Serien",
@@ -227,7 +230,8 @@
       "sequel_announced": "Fortsetzung",
       "news_mention": "News",
       "episode_delayed": "Verschoben",
-      "sonarr_monitored": "In Sonarr überwacht"
+      "sonarr_monitored": "In Sonarr überwacht",
+      "library_findings": "Bibliothek: neue Funde"
     },
     "announced": "{{title}}: Staffel {{s}} angekündigt",
     "announcedDetail": "Start {{date}}, {{expected}} Folgen",
@@ -245,7 +249,9 @@
     "open": "offen",
     "sonarrMonitored": "{{title}} Staffel {{s}}: in Sonarr überwacht",
     "sonarrSearched": "{{title}} Staffel {{s}}: in Sonarr überwacht, Suche gestartet",
-    "sonarrFailed": "{{title}} Staffel {{s}}: konnte in Sonarr nicht überwacht werden ({{error}})"
+    "sonarrFailed": "{{title}} Staffel {{s}}: konnte in Sonarr nicht überwacht werden ({{error}})",
+    "libraryFindings": "Bibliothek: neue Funde bei {{title}}",
+    "libraryFindingsMore": "Bibliothek: neue Funde bei {{title}} und {{more}} weiteren"
   },
   "delivery": {
     "pending": "wartet",
@@ -887,5 +893,52 @@
     "scheduled": "Geplante Ausstrahlung",
     "seasons": "Alle Staffeln",
     "more": "Weitere Ereignisse"
+  },
+  "library": {
+    "title": "Bibliothek",
+    "intro": "Stellen, an denen Sonarr, die Dateien und die Serie nicht zusammenpassen. Finalarr meldet sie nur und ändert nichts. Nicht jeder Fund ist ein Fehler.",
+    "start": "Jetzt prüfen",
+    "running": "Prüfung läuft",
+    "finished": "zuletzt geprüft {{when}}",
+    "checked_one": "{{count}} Serie",
+    "checked_other": "{{count}} Serien",
+    "failed_one": "{{count}} Serie konnte nicht geprüft werden. Ihre früheren Funde bleiben stehen.",
+    "failed_other": "{{count}} Serien konnten nicht geprüft werden. Ihre früheren Funde bleiben stehen.",
+    "error": "Prüfung abgebrochen: {{error}}",
+    "noSonarr": "Noch kein Sonarr verbunden",
+    "noSonarrHint": "Verbinde Sonarr in den Einstellungen, dann prüft Finalarr jede Nacht die Bibliothek.",
+    "clean": "Keine offenen Funde",
+    "cleanHint": "Dateien, Ordner und Serien passen zu dem, was Sonarr kennt.",
+    "findings": "Funde",
+    "hints": "Hinweise",
+    "hintsIntro": "Ausgestrahlte Folgen ohne Datei, die Sonarr nicht überwacht und deshalb nicht sucht. Das kann Absicht sein.",
+    "ignored": "Ignoriert",
+    "ignore": "Ignorieren",
+    "restore": "Wieder anzeigen",
+    "show_one": "{{count}} Eintrag anzeigen",
+    "show_other": "{{count}} Einträge anzeigen",
+    "season": "Staffel {{n}}",
+    "runtime": "Dateien etwa {{minutes}} Minuten lang, laut Sonarr {{expected}}. Vielleicht der falschen Serie zugeordnet.",
+    "foreignTitle": "Dateinamen nennen eine andere Serie.",
+    "types": {
+      "unknown_episode": "Folge unbekannt",
+      "duplicate": "Doppelte Folge",
+      "untracked": "Datei nicht erfasst",
+      "unknown_folder": "Ordner ohne Serie",
+      "suspect_series": "Serie prüfen",
+      "gap": "nicht überwacht"
+    },
+    "explain": {
+      "unknown_episode_one": "{{count}} Datei zu einer Folge, die Sonarr nicht kennt",
+      "unknown_episode_other": "{{count}} Dateien zu Folgen, die Sonarr nicht kennt",
+      "duplicate_one": "{{count}} weitere Datei zu einer vorhandenen Folge",
+      "duplicate_other": "{{count}} weitere Dateien zu vorhandenen Folgen",
+      "untracked_one": "{{count}} Datei, die Sonarr nicht erfasst hat",
+      "untracked_other": "{{count}} Dateien, die Sonarr nicht erfasst hat",
+      "unknown_folder_one": "Der Ordner liegt auf der Platte, in Sonarr gibt es keine Serie dazu.",
+      "unknown_folder_other": "Der Ordner liegt auf der Platte, in Sonarr gibt es keine Serie dazu.",
+      "gap_one": "{{count}} Folge fehlt und wird nicht gesucht",
+      "gap_other": "{{count}} Folgen fehlen und werden nicht gesucht"
+    }
   }
 }

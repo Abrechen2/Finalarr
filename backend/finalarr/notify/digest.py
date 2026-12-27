@@ -22,6 +22,7 @@ SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("announced", ("season_announced", "sequel_announced")),
     ("news", ("news_mention",)),
     ("sonarr", ("sonarr_monitored",)),
+    ("library", ("library_findings",)),
 )
 
 # Measured on the HTML source, below each service's own limit (Pushover 1024, Discord

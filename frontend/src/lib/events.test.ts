@@ -111,3 +111,12 @@ test('sonarr_monitored tells what Finalarr changed in Sonarr', async () => {
     'Slime Staffel 2: konnte in Sonarr nicht überwacht werden (HTTP 400)',
   )
 })
+
+test('library_findings names the series', () => {
+  expect(formatEvent(t, 'library_findings', { title: 'Slime' }, 'de')).toBe(
+    'Bibliothek: neue Funde bei Slime',
+  )
+  expect(formatEvent(t, 'library_findings', { title: 'Slime', more: 3 }, 'de')).toBe(
+    'Bibliothek: neue Funde bei Slime und 3 weiteren',
+  )
+})

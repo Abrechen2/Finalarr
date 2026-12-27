@@ -135,3 +135,14 @@ def test_sonarr_monitored_says_what_finalarr_changed_in_sonarr():
     assert searched.startswith("📥 <b>Slime</b> season 2: now monitored in Sonarr, search started")
     failed = render("sonarr_monitored", payload | {"error": "HTTP 400"}, "de", None)
     assert failed.startswith("⚠️ <b>Slime</b> Staffel 2: konnte in Sonarr nicht überwacht werden")
+
+
+def test_library_findings_name_the_series():
+    payload = {"title": "Slime, Andor", "count": 7, "more": 5}
+    link = "https://finalarr.lan/library"
+    text = render("library_findings", payload, "de", link)
+    assert text.startswith("🔎 <b>Bibliothek</b>: neue Funde bei Slime, Andor und 5 weiteren\n")
+    assert link in text
+    assert render("library_findings", {**payload, "more": 0}, "en", None) == (
+        "🔎 <b>Library</b>: new findings for Slime, Andor"
+    )

@@ -33,6 +33,7 @@ EventName = Literal[
     "news_mention",
     "episode_delayed",
     "sonarr_monitored",
+    "library_findings",
 ]
 
 # Null sends at once, "hourly" or a daily "HH:MM" collects.

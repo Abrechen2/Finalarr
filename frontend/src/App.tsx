@@ -3,6 +3,7 @@ import { AppShell } from './components/AppShell'
 import { RequireAuth } from './components/RequireAuth'
 import { AboutPage } from './pages/AboutPage'
 import { LoginPage } from './pages/LoginPage'
+import { LibraryPage } from './pages/LibraryPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { EventsPage } from './pages/EventsPage'
 import { CalendarPage } from './pages/CalendarPage'
@@ -20,6 +21,7 @@ const PAGES = [
   { path: '/watch', element: <WatchTrackerPage /> },
   { path: '/calendar', element: <CalendarPage /> },
   { path: '/events', element: <EventsPage /> },
+  { path: '/library', element: <LibraryPage /> },
   { path: '/settings', element: <SettingsPage /> },
   { path: '/about', element: <AboutPage /> },
   { path: '/onboarding', element: <OnboardingPage /> },

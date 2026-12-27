@@ -224,3 +224,24 @@ def test_media_cover_accepts_only_raster_images(client):
     )
     with pytest.raises(SonarrResponseError):
         client.media_cover(7, "poster-250.jpg")
+
+
+@responses.activate
+def test_library_check_reads_paths_files_and_root_folders(client):
+    api = f"{BASE}/api/v3"
+    series = {"id": 1, "title": "Slime", "path": "/tv/Slime", "alternateTitles": [{"title": "T"}]}
+    responses.get(f"{api}/series", json=[series])
+    responses.get(f"{api}/filesystem/mediafiles", json=[{"path": "/tv/Slime/a.mkv", "name": "a"}])
+    file = {"path": "/tv/Slime/a.mkv", "seasonNumber": 1, "mediaInfo": {"runTime": "24:00"}}
+    responses.get(f"{api}/episodefile", json=[file, {"path": "b", "seasonNumber": 1}])
+    folder = {"name": "Komi", "path": "/tv/Komi", "relativePath": "Komi"}
+    responses.get(
+        f"{api}/rootfolder", json=[{"path": "/tv", "accessible": True, "unmappedFolders": [folder]}]
+    )
+    [slime] = client.library_series()
+    assert (slime.path, slime.alternate_titles[0].title) == ("/tv/Slime", "T")
+    assert [f.path for f in client.disk_files("/tv/Slime")] == ["/tv/Slime/a.mkv"]
+    assert responses.calls[1].request.url.endswith("mediafiles?path=%2Ftv%2FSlime")
+    first, second = client.episode_files(1)
+    assert (first.media_info.run_time, second.media_info) == ("24:00", None)
+    assert client.root_folders()[0].unmapped_folders[0].name == "Komi"

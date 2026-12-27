@@ -1,8 +1,11 @@
-"""Sonarr v3/v4 API client (read-only). Responses are validated at the boundary.
+"""Sonarr v3/v4 API client. Responses are validated at the boundary.
 
-Only three endpoints are needed: system status, the series list and the
-episodes of one series. ``hasFile`` on each episode is enough to know what is
-on disk. Only the import date is retained from embedded file metadata.
+Following seasons needs three endpoints: system status, the series list and the
+episodes of one series; the library check also reads the file lists. The only writes
+are ``monitor_season`` and ``search_season`` (opt-in).
+
+``hasFile`` on each episode is enough to know what is on disk. Only the
+import date is retained from embedded file metadata.
 """
 
 from __future__ import annotations
@@ -104,6 +107,41 @@ class SonarrEpisode(_Model):
     runtime: int | None = None
 
 
+class SonarrTitle(_Model):
+    title: str = ""
+
+
+class LibrarySeries(SonarrSeries):
+    """The series as the library check needs it; the sync does not keep these fields."""
+
+    path: str
+    alternate_titles: tuple[SonarrTitle, ...] = Field(default=(), alias="alternateTitles")
+
+
+class DiskFile(_Model):
+    path: str
+
+
+class MediaInfo(_Model):
+    run_time: str | None = Field(default=None, alias="runTime")
+
+
+class TrackedEpisodeFile(_Model):
+    path: str
+    season_number: int = Field(alias="seasonNumber")
+    media_info: MediaInfo | None = Field(default=None, alias="mediaInfo")
+
+
+class RootFolder(_Model):
+    class Folder(_Model):
+        name: str
+        path: str
+
+    path: str
+    accessible: bool = True
+    unmapped_folders: tuple[Folder, ...] = Field(default=(), alias="unmappedFolders")
+
+
 class SonarrTag(_Model):
     id: int
     label: str
@@ -150,6 +188,19 @@ class SonarrClient:
             list[SonarrEpisode],
             {"seriesId": series_id, "includeEpisodeFile": "true"},
         )
+
+    def library_series(self) -> list[LibrarySeries]:
+        return self._get("/api/v3/series", list[LibrarySeries])
+
+    def disk_files(self, path: str) -> list[DiskFile]:
+        """Video files below ``path`` as Sonarr sees them, tracked or not."""
+        return self._get("/api/v3/filesystem/mediafiles", list[DiskFile], {"path": path})
+
+    def episode_files(self, series_id: int) -> list[TrackedEpisodeFile]:
+        return self._get("/api/v3/episodefile", list[TrackedEpisodeFile], {"seriesId": series_id})
+
+    def root_folders(self) -> list[RootFolder]:
+        return self._get("/api/v3/rootfolder", list[RootFolder])
 
     def media_cover(self, series_id: int, name: str) -> tuple[bytes, str]:
         """An image Sonarr keeps for the series (e.g. ``poster-250.jpg``), with its type."""

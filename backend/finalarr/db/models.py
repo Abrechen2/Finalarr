@@ -30,6 +30,7 @@ EVENT_TYPES = (
     "news_mention",
     "episode_delayed",
     "sonarr_monitored",
+    "library_findings",
 )
 SERIES_TYPES = ("standard", "anime", "daily")
 CHANNEL_KINDS = ("telegram", "discord", "pushover", "webhook", "apprise")
@@ -415,3 +416,44 @@ class WatchOverride(Base):
     episode_number: Mapped[int] = mapped_column(Integer, primary_key=True)
     watched: Mapped[bool] = mapped_column(Boolean)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class LibraryCheck(Base):
+    """State of the library check per instance. Started but not finished means running,
+    or interrupted by a restart."""
+
+    __tablename__ = "library_checks"
+
+    instance_id: Mapped[int] = mapped_column(
+        ForeignKey("sonarr_instances.id", ondelete="CASCADE"), primary_key=True
+    )
+    requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    error: Mapped[str | None] = mapped_column(Text)
+    # Series covered by the last complete run; None until there was one.
+    checked: Mapped[int | None] = mapped_column(Integer)
+    failed: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+
+class LibraryFinding(Base):
+    """One open or ignored finding; rows go away once the check no longer finds them."""
+
+    __tablename__ = "library_findings"
+    __table_args__ = (
+        UniqueConstraint("instance_id", "type", "key"),
+        Index("ix_library_findings_series_id", "series_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    instance_id: Mapped[int] = mapped_column(ForeignKey("sonarr_instances.id", ondelete="CASCADE"))
+    series_id: Mapped[int | None] = mapped_column(ForeignKey("series.id", ondelete="CASCADE"))
+    type: Mapped[str] = mapped_column(String(20))
+    key: Mapped[str] = mapped_column(String(1000))
+    season: Mapped[int | None] = mapped_column(Integer)
+    items_json: Mapped[str] = mapped_column(Text)
+    details_json: Mapped[str] = mapped_column(Text, default="{}")
+    first_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    ignored_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    series: Mapped[Series | None] = relationship()

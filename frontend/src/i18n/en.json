@@ -54,7 +54,8 @@
     "settings": "Settings",
     "about": "About",
     "calendar": "Calendar",
-    "watch": "Watched"
+    "watch": "Watched",
+    "library": "Library"
   },
   "brand": {
     "credit": "A project by",
@@ -91,7 +92,9 @@
     "finaleIn": "Finale S{{s}}E{{e}} {{when}}",
     "finaleAired": "Finale S{{s}}E{{e}} has aired, not in the library yet",
     "finaleOpen": "Finale S{{s}}E{{e}}: date still open",
-    "finaleDate": "on {{date}}"
+    "finaleDate": "on {{date}}",
+    "libraryFindings_one": "{{count}} finding in the library",
+    "libraryFindings_other": "{{count}} findings in the library"
   },
   "series": {
     "title": "Series",
@@ -227,7 +230,8 @@
       "sequel_announced": "Sequel",
       "news_mention": "News",
       "episode_delayed": "Postponed",
-      "sonarr_monitored": "Monitored in Sonarr"
+      "sonarr_monitored": "Monitored in Sonarr",
+      "library_findings": "Library: new findings"
     },
     "announced": "{{title}}: season {{s}} announced",
     "announcedDetail": "starts {{date}}, {{expected}} episodes",
@@ -245,7 +249,9 @@
     "open": "open",
     "sonarrMonitored": "{{title}} season {{s}}: now monitored in Sonarr",
     "sonarrSearched": "{{title}} season {{s}}: now monitored in Sonarr, search started",
-    "sonarrFailed": "{{title}} season {{s}}: could not be monitored in Sonarr ({{error}})"
+    "sonarrFailed": "{{title}} season {{s}}: could not be monitored in Sonarr ({{error}})",
+    "libraryFindings": "Library: new findings for {{title}}",
+    "libraryFindingsMore": "Library: new findings for {{title}} and {{more}} more"
   },
   "delivery": {
     "pending": "pending",
@@ -887,5 +893,52 @@
     "scheduled": "Scheduled broadcast",
     "seasons": "All seasons",
     "more": "More events"
+  },
+  "library": {
+    "title": "Library",
+    "intro": "Places where Sonarr, the files and the series do not match. Finalarr only reports them and changes nothing. Not every finding is a mistake.",
+    "start": "Check now",
+    "running": "Check running",
+    "finished": "last checked {{when}}",
+    "checked_one": "{{count}} series",
+    "checked_other": "{{count}} series",
+    "failed_one": "{{count}} series could not be checked. Its earlier findings stay.",
+    "failed_other": "{{count}} series could not be checked. Their earlier findings stay.",
+    "error": "Check stopped: {{error}}",
+    "noSonarr": "No Sonarr connected yet",
+    "noSonarrHint": "Connect Sonarr in the settings and Finalarr checks the library every night.",
+    "clean": "No open findings",
+    "cleanHint": "Files, folders and series match what Sonarr knows.",
+    "findings": "Findings",
+    "hints": "Hints",
+    "hintsIntro": "Aired episodes without a file that Sonarr does not monitor and so does not search for. This may be intended.",
+    "ignored": "Ignored",
+    "ignore": "Ignore",
+    "restore": "Show again",
+    "show_one": "Show {{count}} entry",
+    "show_other": "Show {{count}} entries",
+    "season": "Season {{n}}",
+    "runtime": "Files run about {{minutes}} minutes, Sonarr says {{expected}}. Perhaps matched to the wrong series.",
+    "foreignTitle": "File names mention another series.",
+    "types": {
+      "unknown_episode": "Unknown episode",
+      "duplicate": "Duplicate episode",
+      "untracked": "Untracked file",
+      "unknown_folder": "Folder without series",
+      "suspect_series": "Check series",
+      "gap": "not monitored"
+    },
+    "explain": {
+      "unknown_episode_one": "{{count}} file for an episode Sonarr does not know",
+      "unknown_episode_other": "{{count}} files for episodes Sonarr does not know",
+      "duplicate_one": "{{count}} more file for an episode that already has one",
+      "duplicate_other": "{{count}} more files for episodes that already have one",
+      "untracked_one": "{{count}} file Sonarr does not track",
+      "untracked_other": "{{count}} files Sonarr does not track",
+      "unknown_folder_one": "The folder is on disk, but Sonarr has no series for it.",
+      "unknown_folder_other": "The folder is on disk, but Sonarr has no series for it.",
+      "gap_one": "{{count}} episode is missing and not searched for",
+      "gap_other": "{{count}} episodes are missing and not searched for"
+    }
   }
 }
