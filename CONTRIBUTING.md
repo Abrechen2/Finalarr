@@ -4,6 +4,20 @@ Thanks for helping! Bugs and ideas go into
 [issues](https://github.com/Abrechen2/Finalarr/issues), questions into
 [discussions](https://github.com/Abrechen2/Finalarr/discussions).
 
+## Development setup
+
+```sh
+(cd backend && python3.12 -m venv .venv && . .venv/bin/activate \
+  && pip install -r requirements.txt && pip install -e '.[dev]' && pytest)
+(cd frontend && npm ci && npm test)
+docker compose up --build   # http://localhost:5790
+e2e/run.sh                  # end-to-end test with a demo Sonarr
+e2e/jellyfin/run.sh         # acceptance test against a real Jellyfin (Docker)
+```
+
+Feedback on Trakt imports, alternate episode numbering and Plex links is especially useful.
+Remove tokens, webhook URLs and private viewing history before sharing logs.
+
 ## Pull requests
 
 1. Fork, then branch off `main`: `feat/…`, `fix/…`, `docs/…`, `refactor/…`, `chore/…`.

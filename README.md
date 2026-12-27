@@ -2,85 +2,65 @@
 <h1 align="center">Finalarr</h1>
 <p align="center"><strong>Know when the whole season is ready to watch.</strong></p>
 <p align="center">
-  <a href="#install">Install</a> · <a href="#upgrade">Upgrade</a> · <a href="docs/TRAKT.md">Connect Trakt</a> · <a href="docs/DEPLOY.md">Deployment guide</a> · <a href="CHANGELOG.md">Changelog</a>
+  <a href="#install">Install</a> · <a href="https://www.abrechen2.de/en/finalarr/">Website</a> · <a href="https://www.abrechen2.de/en/finalarr/wiki/">Wiki</a> · <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 [![CI](https://github.com/Abrechen2/Finalarr/actions/workflows/ci.yml/badge.svg)](https://github.com/Abrechen2/Finalarr/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Abrechen2/Finalarr?label=release)](https://github.com/Abrechen2/Finalarr/releases)
-[![Image](https://img.shields.io/badge/image-ghcr.io-2496ed)](https://github.com/Abrechen2/Finalarr/pkgs/container/finalarr)
 [![Licence](https://img.shields.io/badge/licence-GPL--3.0-blue)](LICENSE)
 
-The finale just aired. Episode 9 is still missing. You find out halfway through your weekend marathon.
+The finale just aired, but one episode is still missing. You find out halfway through
+your weekend marathon. **Finalarr watches your Sonarr library and tells you once, when
+every episode is there.** For TV series and anime, self-hosted, in English and German.
 
-**Finalarr checks your Sonarr library and tells you when every episode is there.**
-Get one notification when a season is complete, see which files are missing, or follow
-each new episode as it arrives. Works with TV series and anime.
-
-![Finalarr showing the next episode, two complete seasons, one missing episode and the week's finales](assets/screenshots/dashboard.png)
-
-**New in [1.2.0](CHANGELOG.md)** · A nightly library check for duplicates and mismatched
-files, one collected message per hour or day, and a working [Trakt connection](docs/TRAKT.md).
-Screenshots use a [fictional library you can explore locally](docs/BETA.md).
-
-## What can I watch tonight?
-
-| In your library | What Finalarr tells you |
-| --- | --- |
-| The finale landed, but one episode is missing | Open the season to find the gap. The complete-season alert waits. |
-| All 12 episodes are on disk | Get a single alert in Discord, Telegram, Pushover or another Apprise channel. |
-| You stopped at episode 4 | See episode 5 in **Continue watching**. If it is missing, Finalarr flags the gap. |
-| You follow a split-cour anime | Compare Sonarr and AniList episode counts and decide which one to use. |
-| The next season has a date | See it on the calendar or subscribe to the iCal feed. |
+![Overview with the next episodes, complete seasons, a missing episode and the week's finales](assets/screenshots/dashboard.png)
 
 <p align="center">
-  <img src="assets/screenshots/library.png" width="31%" alt="Mobile library with filters and episode counts">
-  <img src="assets/screenshots/series.png" width="31%" alt="Series page with the next episode and viewer progress">
+  <img src="assets/screenshots/series.png" width="31%" alt="Series page with the next episode, a gap and the finale date">
+  <img src="assets/screenshots/library.png" width="31%" alt="Library check with a duplicate, an unknown episode and a folder without a series">
   <img src="assets/screenshots/watchlist.png" width="31%" alt="Trakt watchlist grouped by availability in Sonarr">
 </p>
 
-### How much is left?
+<p align="center"><sub>Screenshots use a fictional library you can <a href="docs/BETA.md">explore locally</a>.</sub></p>
 
-Open a series to see how much viewing time remains across its seasons and how many
-episodes are available right now. Jump from a gap to the exact episode. The timeline
-separates air dates, file imports and watched days. Give the series a private browser
-rating and find other shows in your library that share its genres.
+## Features
 
-### Start with Sonarr. Add watch history when you want it.
+- **One message per season** — when a season is complete, when the finale lands or for each
+  new batch of episodes. Discord, Telegram, Pushover or any Apprise channel, with quiet
+  hours or as one hourly or daily digest.
+- **Gaps and dates at a glance** — see which episode is missing, what airs next and when the
+  next season starts. Calendar with an optional iCal feed.
+- **Episode counts you can trust** — compares Sonarr with AniList and other sources, split-cour
+  anime included. When they disagree, you decide.
+- **Watch progress** — reads history from Emby, Jellyfin, Plex or
+  [Trakt](docs/TRAKT.md) and shows what to continue and how much is left. Optional
+  spoiler protection.
+- **Library check** — looks every night for duplicate, unknown and untracked files and for
+  folders without a series. It only reports; nothing is moved, renamed or deleted.
 
-**Sonarr v4 is enough** for completion alerts. Finalarr reads your library, groups
-new episodes into one message per batch and skips files you already had when you
-started following a show. You can connect multiple Sonarr instances, pick series
-by tag, set quiet hours and collect reports into one hourly or daily message.
-Finalarr never requests downloads.
-
-**The library check** compares Sonarr with the files on disk every night: unknown or
-duplicate episodes, folders without a series, files that look like another show. It reads
-through Sonarr and only reports; nothing is moved, renamed or deleted.
-
-**Emby, Jellyfin, Plex or [Trakt](docs/TRAKT.md)** add viewing history. If Kodi
-already reports to Trakt, connect that account to Finalarr. Review the matches
-before importing. A watchlist entry never starts a download or follows a show by itself.
+Finalarr only reads from Sonarr and your media servers. Two switches, both off by default,
+change that: monitoring and searching new seasons in Sonarr, and writing watched marks back
+to Emby or Jellyfin.
 
 <details>
-<summary><strong>See viewing history and spoiler controls</strong></summary>
+<summary>More details</summary>
 
 ![Viewing activity by week with filters for series in progress](assets/screenshots/progress.png)
 
-Choose a viewer or see the household together. Search progress and watchlist
-separately. Hide a show you have put on hold and restore it from **Hidden** later.
-Your history and notifications stay the same.
-
-Enable spoiler protection in **Settings → Appearance** to hide unseen episode titles
-and descriptions. Reveal one episode at a time. The episode grid uses the combined
-history of selected viewers, so an episode watched by someone else can be visible.
+- Connect several Sonarr instances and pick series by tag.
+- Files you already had when you started following a show stay quiet.
+- Open a series to see the remaining viewing time, a timeline of air dates, imports and
+  watched days, and related shows from your library.
+- Choose a viewer or see the household together. Hide shows you have put on hold.
+- A Trakt watchlist entry never starts a download or follows a show by itself.
+- Light and dark theme.
 
 </details>
 
 ## Install
 
-Use Docker Compose on amd64 or arm64, or install the [Unraid template](unraid/my-finalarr.xml).
-The interface supports English and German, light and dark themes. Finalarr stores
-its database in SQLite and needs no separate database service.
+You need Docker on amd64 or arm64 and Sonarr v4. On Unraid, install Finalarr from
+Community Applications.
 
 **1. Generate two keys** in a new directory. Keep both keys with your backups.
 The API key is your login. The secret key unlocks saved credentials.
@@ -113,43 +93,30 @@ Add your Sonarr URL and API key. In Sonarr, open **Settings → Connect → Webh
 and paste the URL Finalarr displays. Choose which series to follow, then send a test
 notification to your preferred channel.
 
-Keep port 5790 private. For backups, HTTPS, remote access and optional metadata
-providers, see the [deployment guide](docs/DEPLOY.md).
+Keep port 5790 inside your home network. Backups, updates, HTTPS and remote access are
+covered in the [deployment guide](docs/DEPLOY.md).
 
-## Upgrade
+### Update
 
-Back up your database and keep your original `FINALARR_SECRET_KEY` safe.
-Version 1.2.0 and later migrate the database on first start. If you pin image versions,
-set the tag to `ghcr.io/abrechen2/finalarr:1.2.1` in your Compose file.
+Back up first and keep both keys. New versions migrate the database on first start.
 
 ```sh
 docker compose exec finalarr python -m finalarr.backup
-docker compose pull finalarr
-docker compose up -d --no-deps finalarr
+docker compose pull finalarr && docker compose up -d finalarr
 ```
-
-Check `http://<your-server>:5790/health` after startup. The first Sonarr sync
-fills in import dates where available. To roll back, restore your pre-upgrade
-backup with the previous image. See the [deployment guide](docs/DEPLOY.md).
-
-We especially welcome feedback on Trakt imports, alternate episode numbering
-and Plex links. [Report an issue](https://github.com/Abrechen2/Finalarr/issues/new/choose)
-with the version, server type and steps to reproduce it. Remove tokens, webhook
-URLs and private viewing history before sharing logs.
 
 ## Privacy
 
-Finalarr runs on your server with no telemetry or update checks. Everyone with
-access to Finalarr can see the imported viewing history. Viewer filters are for
-convenience and do not restrict access.
+No telemetry and no update checks. Everyone with access to Finalarr can see the imported
+viewing history.
 
 <details>
 <summary>Which services does Finalarr contact?</summary>
 
 | Who | What Finalarr sends | When |
 |---|---|---|
-| Your Sonarr | API requests with your key | always; **writes** only with *Monitor new seasons* (off by default) |
-| Trakt account | App credentials and device code for sign-in, access token for profile, watch history and watchlist requests | Optional read-only sync. Separate from the metadata key. |
+| Your Sonarr | API requests with your key | always; **writes** only with *Monitor new seasons* (off by default): monitors the season and starts a search |
+| Trakt account | app credentials and device code for sign-in, access token for profile, watch history and watchlist requests | only if you connect an account; read-only, separate from the metadata key |
 | Your Emby / Jellyfin / Plex | requests with your token | only if you connect one; **writes** watched marks to Emby/Jellyfin only with *Write back* (off by default) |
 | Your notification channels | the messages | only the channels you add |
 | AniList, Fribb's anime-lists (GitHub), MyAnimeList via Jikan, TVmaze | TVDB/AniList ids, series titles | on by default; each can be switched off |
@@ -163,25 +130,20 @@ series titles or identifiers as listed above. Manage these lookups under *Settin
 
 </details>
 
-## Development
+## Links
 
-```sh
-(cd backend && python3.12 -m venv .venv && . .venv/bin/activate \
-  && pip install -r requirements.txt && pip install -e '.[dev]' && pytest)
-(cd frontend && npm ci && npm test)
-docker compose up --build   # http://localhost:5790
-e2e/run.sh                  # end-to-end test with a demo Sonarr
-e2e/jellyfin/run.sh         # acceptance test against a real Jellyfin (Docker)
-```
-
-See [CONTRIBUTING.md](CONTRIBUTING.md). Design notes: [docs/DESIGN.md](docs/DESIGN.md).
-Security issues: [SECURITY.md](SECURITY.md).
+[Website](https://www.abrechen2.de/en/finalarr/) · [Wiki](https://www.abrechen2.de/en/finalarr/wiki/) · [Privacy (EN)](https://www.abrechen2.de/en/finalarr/privacy/) · [Privacy (DE)](https://www.abrechen2.de/finalarr/datenschutz/) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Report an issue](https://github.com/Abrechen2/Finalarr/issues/new/choose)
 
 ## Licence
 
-GPL-3.0 — see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[GPL-3.0](LICENSE). Third-party notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 This product uses the TMDB API but is not endorsed or certified by TMDB.
 
----
+<a href="https://www.abrechen2.de/en/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/abrechen2-wordmark-dark.svg">
+    <img src="assets/abrechen2-wordmark-light.svg" width="140" alt="abrechen2">
+  </picture>
+</a>
 
-A project by [`<abrechen2 />`](https://www.abrechen2.de/en/).
+A project by [abrechen2](https://www.abrechen2.de/en/).

@@ -28,6 +28,15 @@ SHOWS = [
     ("Studio Seven", 10, 8, 8, 2, 1, "#9d3440", "#efe596"),
 ]
 
+# Library check: type, series (position in SHOWS), season, items, details
+FINDINGS = [
+    ("duplicate", 7, 1, ["Lost Harbour - S01E04 - Low Tide 720p.mkv"], {}),
+    ("suspect_series", 6, None, ["Meridian"], {"minutes": 24, "expected": 48}),
+    ("unknown_episode", 2, 1, ["Paper Moons - S01E13 - Encore.mkv"], {}),
+    ("unknown_folder", None, None, ["Quiet Orbit (2021)"], {}),
+    ("gap", 4, 1, ["S01E09"], {}),
+]
+
 
 def seed(app):
     now = datetime.now(UTC)
@@ -147,6 +156,24 @@ def seed(app):
                     m.Delivery(channel_id=channel.id, status="sent", attempts=1)
                 )
                 db.add(event)
+        db.flush()
+        db.add(
+            m.LibraryCheck(
+                instance_id=sonarr.id, started_at=now, finished_at=now, checked=len(SHOWS)
+            )
+        )
+        for kind, show_id, season_number, items, details in FINDINGS:
+            db.add(
+                m.LibraryFinding(
+                    instance_id=sonarr.id,
+                    type=kind,
+                    series_id=show_id,
+                    key=f"{kind}-{show_id}",
+                    season=season_number,
+                    items_json=json.dumps(items),
+                    details_json=json.dumps(details),
+                )
+            )
         db.commit()
 
 

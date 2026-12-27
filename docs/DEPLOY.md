@@ -89,7 +89,7 @@ it asks before restarting.
 
 ## Media servers (Emby, Jellyfin, Plex)
 
-*Settings → Media servers*: add the server address and a key, test, save, then pick the
+*Settings → Media servers & Trakt*: add the server address and a key, test, save, then pick the
 users whose viewing counts. Keys:
 
 - **Emby**: Settings → Advanced → API keys → new key.
@@ -117,7 +117,7 @@ new seasons of followed series in Sonarr*. With it on, a new season Sonarr lists
 followed series but does not monitor is set to monitored (series and that season only)
 and searched if episodes already aired; every change is reported as an event.
 
-Media servers are only read as well, unless *Settings → Media servers → Write watched
+Media servers are only read as well, unless *Settings → Media servers & Trakt → Write watched
 marks back to Emby and Jellyfin* is on: then corrections and *Watched it all* are marked
 as played on the server (never unmarked by taking a mark back). Plex is never written to.
 
