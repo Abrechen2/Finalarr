@@ -245,3 +245,21 @@ def test_library_check_reads_paths_files_and_root_folders(client):
     first, second = client.episode_files(1)
     assert (first.media_info.run_time, second.media_info) == ("24:00", None)
     assert client.root_folders()[0].unmapped_folders[0].name == "Komi"
+
+
+@responses.activate
+def test_reading_a_folder_gets_more_time_than_other_requests(client):
+    # Sonarr walks the folder on disk for this answer: a cold, large series takes longer than 10 s.
+    responses.get(
+        f"{BASE}/api/v3/filesystem/mediafiles",
+        json=[],
+        match=[responses.matchers.request_kwargs_matcher({"timeout": 60})],
+    )
+    assert client.disk_files("/tv/Slime") == []
+
+
+@responses.activate
+def test_a_folder_that_takes_too_long_names_its_own_limit(client):
+    responses.get(f"{BASE}/api/v3/filesystem/mediafiles", body=requests.Timeout())
+    with pytest.raises(SonarrUnreachable, match="within 60 s"):
+        client.disk_files("/tv/Slime")

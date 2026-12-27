@@ -18,6 +18,8 @@ import requests
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
 TIMEOUT_SECONDS = 10
+# Sonarr walks the folder on disk before it answers; only the background check waits for it.
+DISK_TIMEOUT_SECONDS = 60
 RASTER_MAGIC = {
     "image/jpeg": (b"\xff\xd8\xff",),
     "image/png": (b"\x89PNG\r\n\x1a\n",),
@@ -194,7 +196,12 @@ class SonarrClient:
 
     def disk_files(self, path: str) -> list[DiskFile]:
         """Video files below ``path`` as Sonarr sees them, tracked or not."""
-        return self._get("/api/v3/filesystem/mediafiles", list[DiskFile], {"path": path})
+        return self._get(
+            "/api/v3/filesystem/mediafiles",
+            list[DiskFile],
+            {"path": path},
+            timeout=DISK_TIMEOUT_SECONDS,
+        )
 
     def episode_files(self, series_id: int) -> list[TrackedEpisodeFile]:
         return self._get("/api/v3/episodefile", list[TrackedEpisodeFile], {"seriesId": series_id})
@@ -231,8 +238,14 @@ class SonarrClient:
         command = {"name": "SeasonSearch", "seriesId": series_id, "seasonNumber": season_number}
         self._request("POST", "/api/v3/command", command, ok=(200, 201))
 
-    def _get(self, path: str, shape: type[_T], params: dict[str, Any] | None = None) -> _T:
-        response = self._request("GET", path, params=params)
+    def _get(
+        self,
+        path: str,
+        shape: type[_T],
+        params: dict[str, Any] | None = None,
+        timeout: int = TIMEOUT_SECONDS,
+    ) -> _T:
+        response = self._request("GET", path, params=params, timeout=timeout)
         try:
             return TypeAdapter(shape).validate_json(response.content)
         except ValidationError:
@@ -245,6 +258,7 @@ class SonarrClient:
         body: Any = None,
         params: dict[str, Any] | None = None,
         ok: tuple[int, ...] = (200,),
+        timeout: int = TIMEOUT_SECONDS,
     ) -> requests.Response:
         try:
             response = self._http.request(
@@ -253,11 +267,11 @@ class SonarrClient:
                 params=params,
                 json=body,
                 headers={"X-Api-Key": self._key, "Accept": "application/json"},
-                timeout=TIMEOUT_SECONDS,
+                timeout=timeout,
                 allow_redirects=False,
             )
         except requests.Timeout:
-            raise SonarrUnreachable(f"Sonarr did not answer within {TIMEOUT_SECONDS} s") from None
+            raise SonarrUnreachable(f"Sonarr did not answer within {timeout} s") from None
         except requests.RequestException:
             raise SonarrUnreachable("Sonarr cannot be reached") from None
         if response.status_code in (401, 403):
