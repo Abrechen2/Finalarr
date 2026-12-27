@@ -2,7 +2,13 @@
 
 All notable changes to Finalarr are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow SemVer.
 
-## [1.2.0] – not released yet
+## [1.2.0] – 2026-12-27
+
+**Finalarr checks your library, collects its messages and connects to Trakt again.**
+
+**Before upgrading**, back up your database and secret key. The first start applies
+migrations 0019 and 0020. If you could not connect Trakt in 1.1.0, follow the updated
+[Trakt guide](https://github.com/Abrechen2/Finalarr/blob/v1.2.0/docs/TRAKT.md).
 
 ### Added
 

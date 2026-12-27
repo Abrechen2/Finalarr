@@ -18,8 +18,8 @@ each new episode as it arrives. Works with TV series and anime.
 
 ![Finalarr showing the next episode, two complete seasons, one missing episode and the week's finales](assets/screenshots/dashboard.png)
 
-**New in [1.1.0](CHANGELOG.md)** · Bring in your [Trakt history and watchlist](docs/TRAKT.md),
-see how much time you have left and jump straight to a missing episode.
+**New in [1.2.0](CHANGELOG.md)** · A nightly library check for duplicates and mismatched
+files, one collected message per hour or day, and a working [Trakt connection](docs/TRAKT.md).
 Screenshots use a [fictional library you can explore locally](docs/BETA.md).
 
 ## What can I watch tonight?
@@ -119,8 +119,8 @@ providers, see the [deployment guide](docs/DEPLOY.md).
 ## Upgrade
 
 Back up your database and keep your original `FINALARR_SECRET_KEY` safe.
-Version 1.1.0 migrates the database on first start. If you pin image versions,
-set the tag to `ghcr.io/abrechen2/finalarr:1.1.0` in your Compose file.
+Version 1.2.0 migrates the database on first start. If you pin image versions,
+set the tag to `ghcr.io/abrechen2/finalarr:1.2.0` in your Compose file.
 
 ```sh
 docker compose exec finalarr python -m finalarr.backup
