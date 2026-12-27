@@ -1,3 +1,5 @@
+from datetime import UTC, datetime, timedelta, timezone
+
 import pytest
 from sqlalchemy import inspect, select, text
 from sqlalchemy.exc import IntegrityError
@@ -183,3 +185,17 @@ def test_followed_series_keep_being_followed_as_always(db):
     with db.engine.connect() as c:
         modes = dict(c.execute(text("SELECT sonarr_id, follow_mode FROM series")).all())
     assert modes == {1: "always", 2: "auto"}
+
+
+def test_timestamps_come_back_as_utc(db):
+    # SQLite keeps no offset; without one the browser reads the API's times as local time.
+    berlin = timezone(timedelta(hours=1))
+    with db.session() as s:
+        instance, _, season = _series(s)
+        instance.last_sync_at = datetime(2026, 12, 27, 8, 0, tzinfo=berlin)
+        season.episodes[0].air_date_utc = datetime(2026, 12, 27, 7, 0, tzinfo=UTC)
+        s.commit()
+    with db.session() as s:
+        expected = "2026-12-27T07:00:00+00:00"
+        assert s.scalars(select(m.SonarrInstance)).one().last_sync_at.isoformat() == expected
+        assert s.scalars(select(m.Episode)).one().air_date_utc.isoformat() == expected

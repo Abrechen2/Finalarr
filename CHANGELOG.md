@@ -2,6 +2,14 @@
 
 All notable changes to Finalarr are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow SemVer.
 
+## [Unreleased]
+
+### Fixed
+
+- Air times on the series page and the times of the last sync, report and library check
+  are shown in your time zone. They were off by your distance to UTC, one hour early in
+  Germany in winter and two in summer.
+
 ## [1.2.0] – 2026-12-27
 
 **Finalarr checks your library, collects its messages and connects to Trakt again.**

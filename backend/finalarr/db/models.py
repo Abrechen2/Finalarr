@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime
+from typing import Any
 
 from sqlalchemy import (
     Boolean,
@@ -14,6 +15,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    TypeDecorator,
     UniqueConstraint,
     text,
 )
@@ -48,6 +50,19 @@ def _in(column: str, values: tuple[str, ...]) -> str:
     return f"{column} IN ({', '.join(repr(v) for v in values)})"
 
 
+class UtcDateTime(TypeDecorator[datetime]):
+    """SQLite drops the offset, so times are stored in UTC and read back as UTC."""
+
+    impl = DateTime(timezone=True)
+    cache_ok = True
+
+    def process_bind_param(self, value: datetime | None, dialect: Any) -> datetime | None:
+        return value.astimezone(UTC) if value is not None and value.tzinfo else value
+
+    def process_result_value(self, value: datetime | None, dialect: Any) -> datetime | None:
+        return value.replace(tzinfo=UTC) if value is not None and value.tzinfo is None else value
+
+
 class Base(DeclarativeBase):
     pass
 
@@ -63,11 +78,11 @@ class SonarrInstance(Base):
     basic_user: Mapped[str | None] = mapped_column(String(100))
     basic_pass_enc: Mapped[str | None] = mapped_column(Text)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
-    last_sync_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_sync_at: Mapped[datetime | None] = mapped_column(UtcDateTime())
     # Last accepted webhook call (Sonarr's "Test" included): the setup shows it works.
-    last_webhook_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_webhook_at: Mapped[datetime | None] = mapped_column(UtcDateTime())
     last_error: Mapped[str | None] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
 
     series: Mapped[list[Series]] = relationship(
         back_populates="instance", cascade="all, delete-orphan"
@@ -116,9 +131,7 @@ class Series(Base):
     # "Watched it all": everything up to this position (season * 100000 + episode) counts
     # as watched for every user; episodes after it make the series unwatched again.
     watched_through: Mapped[int | None] = mapped_column(Integer)
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow, onupdate=utcnow
-    )
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow, onupdate=utcnow)
 
     instance: Mapped[SonarrInstance] = relationship(back_populates="series")
     seasons: Mapped[list[Season]] = relationship(
@@ -153,10 +166,10 @@ class Season(Base):
     disputed: Mapped[bool] = mapped_column(Boolean, default=False)
     parts_mode: Mapped[str] = mapped_column(String(10), default="season")
     state: Mapped[str] = mapped_column(String(20), default="unknown")
-    state_since: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    state_since: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
     # Serialised core.model.SeasonMemory; the evaluator's only persistent state.
     memory_json: Mapped[str | None] = mapped_column(Text)
-    last_evaluated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_evaluated_at: Mapped[datetime | None] = mapped_column(UtcDateTime())
 
     series: Mapped[Series] = relationship(back_populates="seasons")
     episodes: Mapped[list[Episode]] = relationship(
@@ -181,13 +194,13 @@ class Episode(Base):
     number: Mapped[int] = mapped_column(Integer)
     absolute_number: Mapped[int | None] = mapped_column(Integer)
     title: Mapped[str] = mapped_column(String(500), default="")
-    air_date_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    air_date_utc: Mapped[datetime | None] = mapped_column(UtcDateTime())
     monitored: Mapped[bool] = mapped_column(Boolean, default=True)
-    imported_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    imported_at: Mapped[datetime | None] = mapped_column(UtcDateTime())
     has_file: Mapped[bool] = mapped_column(Boolean, default=False)
     finale_type: Mapped[str | None] = mapped_column(String(20))
     # Air date before the last postponement; cleared when the episode airs.
-    delayed_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    delayed_from: Mapped[datetime | None] = mapped_column(UtcDateTime())
 
     season: Mapped[Season] = relationship(back_populates="episodes")
 
@@ -231,7 +244,7 @@ class Event(Base):
     season_id: Mapped[int | None] = mapped_column(ForeignKey("seasons.id", ondelete="SET NULL"))
     fingerprint: Mapped[str] = mapped_column(String(64), unique=True)
     payload_json: Mapped[str] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
 
     deliveries: Mapped[list[Delivery]] = relationship(
         back_populates="event", cascade="all, delete-orphan"
@@ -252,7 +265,7 @@ class Channel(Base):
     quiet_hours_json: Mapped[str | None] = mapped_column(Text)
     # None: send at once; "hourly" or "HH:MM" (daily): collect into one message.
     digest: Mapped[str | None] = mapped_column(String(6))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
 
     deliveries: Mapped[list[Delivery]] = relationship(
         back_populates="channel", cascade="all, delete-orphan"
@@ -278,9 +291,9 @@ class Delivery(Base):
     channel_id: Mapped[int] = mapped_column(ForeignKey("channels.id", ondelete="CASCADE"))
     status: Mapped[str] = mapped_column(String(10), default="pending")
     attempts: Mapped[int] = mapped_column(Integer, default=0)
-    next_attempt_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    next_attempt_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
     last_error: Mapped[str | None] = mapped_column(Text)
-    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    sent_at: Mapped[datetime | None] = mapped_column(UtcDateTime())
 
     event: Mapped[Event] = relationship(back_populates="deliveries")
     channel: Mapped[Channel] = relationship(back_populates="deliveries")
@@ -302,7 +315,7 @@ class ReconcileRequest(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     instance_id: Mapped[int] = mapped_column(ForeignKey("sonarr_instances.id", ondelete="CASCADE"))
     sonarr_series_id: Mapped[int] = mapped_column(Integer, default=0)
-    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    requested_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
 
 
 class AnilistMapping(Base):
@@ -315,7 +328,7 @@ class AnilistMapping(Base):
     tvdb_season: Mapped[int] = mapped_column(Integer, primary_key=True)
     anilist_id: Mapped[int] = mapped_column(Integer, primary_key=True)
     source: Mapped[str] = mapped_column(String(10), primary_key=True, default="fribb")
-    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    fetched_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
 
 
 class FribbId(Base):
@@ -332,7 +345,7 @@ class AnilistCache(Base):
 
     key: Mapped[str] = mapped_column(String(200), primary_key=True)
     body_json: Mapped[str] = mapped_column(Text)
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime())
 
 
 class MediaServer(Base):
@@ -347,14 +360,14 @@ class MediaServer(Base):
     url: Mapped[str] = mapped_column(String(500))
     token_enc: Mapped[str] = mapped_column(Text)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
-    last_sync_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_sync_at: Mapped[datetime | None] = mapped_column(UtcDateTime())
     last_error: Mapped[str | None] = mapped_column(Text)
     # Titles of watched series that match no Sonarr series (JSON list), shown in the UI.
     unmatched_json: Mapped[str] = mapped_column(Text, default="[]", server_default="[]")
     library_keys_json: Mapped[str] = mapped_column(Text, default="{}", server_default="{}")
     watchlist_json: Mapped[str] = mapped_column(Text, default="[]", server_default="[]")
     allow_follow: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
 
     users: Mapped[list[MediaUser]] = relationship(
         back_populates="server", cascade="all, delete-orphan"
@@ -373,7 +386,7 @@ class MediaUser(Base):
     selected: Mapped[bool] = mapped_column(Boolean, default=False)
     # First sync after selection. Episodes a server reports without a play date get the
     # day Finalarr first sees them - except in this baseline, which says nothing recent.
-    baseline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    baseline_at: Mapped[datetime | None] = mapped_column(UtcDateTime())
 
     server: Mapped[MediaServer] = relationship(back_populates="users")
     watched: Mapped[list[WatchedEpisode]] = relationship(
@@ -415,7 +428,7 @@ class WatchOverride(Base):
     season_number: Mapped[int] = mapped_column(Integer, primary_key=True)
     episode_number: Mapped[int] = mapped_column(Integer, primary_key=True)
     watched: Mapped[bool] = mapped_column(Boolean)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
 
 
 class LibraryCheck(Base):
@@ -427,9 +440,9 @@ class LibraryCheck(Base):
     instance_id: Mapped[int] = mapped_column(
         ForeignKey("sonarr_instances.id", ondelete="CASCADE"), primary_key=True
     )
-    requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    requested_at: Mapped[datetime | None] = mapped_column(UtcDateTime())
+    started_at: Mapped[datetime | None] = mapped_column(UtcDateTime())
+    finished_at: Mapped[datetime | None] = mapped_column(UtcDateTime())
     error: Mapped[str | None] = mapped_column(Text)
     # Series covered by the last complete run; None until there was one.
     checked: Mapped[int | None] = mapped_column(Integer)
@@ -453,7 +466,7 @@ class LibraryFinding(Base):
     season: Mapped[int | None] = mapped_column(Integer)
     items_json: Mapped[str] = mapped_column(Text)
     details_json: Mapped[str] = mapped_column(Text, default="{}")
-    first_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    ignored_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    first_seen: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
+    ignored_at: Mapped[datetime | None] = mapped_column(UtcDateTime())
 
     series: Mapped[Series | None] = relationship()
