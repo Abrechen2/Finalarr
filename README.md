@@ -119,8 +119,8 @@ providers, see the [deployment guide](docs/DEPLOY.md).
 ## Upgrade
 
 Back up your database and keep your original `FINALARR_SECRET_KEY` safe.
-Version 1.2.0 migrates the database on first start. If you pin image versions,
-set the tag to `ghcr.io/abrechen2/finalarr:1.2.0` in your Compose file.
+Version 1.2.0 and later migrate the database on first start. If you pin image versions,
+set the tag to `ghcr.io/abrechen2/finalarr:1.2.1` in your Compose file.
 
 ```sh
 docker compose exec finalarr python -m finalarr.backup

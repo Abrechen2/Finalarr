@@ -2,7 +2,9 @@
 
 All notable changes to Finalarr are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow SemVer.
 
-## [Unreleased]
+## [1.2.1] – 2026-12-27
+
+**Times are shown in your time zone.** No migration; you can update directly from 1.2.0.
 
 ### Fixed
 
