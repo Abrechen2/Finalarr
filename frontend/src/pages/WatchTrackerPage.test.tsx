@@ -20,7 +20,7 @@ const stats = {
   series: { started: 9, behind: 3, abandoned: 1, caught_up: 2, finished: 1, unknown: 3 },
   users: [
     { id: 1, name: 'Anna', server: 'Emby' },
-    { id: 2, name: 'Dennis', server: 'Emby' },
+    { id: 2, name: 'Erik', server: 'Emby' },
   ],
 }
 
@@ -104,7 +104,7 @@ test('the watchlist keeps the viewer and separates library matches from external
         shows: [
           { user_id: 1, user: 'Anna', title: 'Slime', ids: [7], trakt: 1 },
           { user_id: 1, user: 'Anna', title: 'New show', ids: [], trakt: 2 },
-          { user_id: 2, user: 'Dennis', title: 'Other', ids: [], trakt: 3 },
+          { user_id: 2, user: 'Erik', title: 'Other', ids: [], trakt: 3 },
         ],
       },
     },

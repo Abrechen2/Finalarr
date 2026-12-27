@@ -33,7 +33,7 @@ ok(
 )
 ok(
     requests.post(
-        f"{U}/Startup/User", headers=h, json={"Name": "dennis", "Password": "test-pass-123"}
+        f"{U}/Startup/User", headers=h, json={"Name": "erik", "Password": "test-pass-123"}
     )
 )
 ok(requests.post(f"{U}/Startup/Complete", headers=h))
@@ -41,7 +41,7 @@ login = ok(
     requests.post(
         f"{U}/Users/AuthenticateByName",
         headers=h,
-        json={"Username": "dennis", "Pw": "test-pass-123"},
+        json={"Username": "erik", "Pw": "test-pass-123"},
     )
 ).json()
 th = {

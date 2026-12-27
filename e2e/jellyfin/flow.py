@@ -67,7 +67,7 @@ with db.session() as s:
     server = s.scalar(select(m.MediaServer))
     check(
         "users found, none selected yet",
-        sorted((u.name, u.selected) for u in server.users) == [("anna", False), ("dennis", False)],
+        sorted((u.name, u.selected) for u in server.users) == [("anna", False), ("erik", False)],
     )
     check("no error", server.last_error is None)
     for u in server.users:
@@ -88,10 +88,10 @@ with db.session() as s:
     for n, sid, se, _ in rows:
         per[(n, sid, se)] += 1
     print("  watched:", per, "unmatched:", server.unmatched_json)
-    check("dennis: Severance S1 complete (9)", per.get(("dennis", 1, 1)) == 9)
+    check("erik: Severance S1 complete (9)", per.get(("erik", 1, 1)) == 9)
     check(
-        "dennis: Frieren S1 3 + special",
-        per.get(("dennis", 2, 1)) == 3 and per.get(("dennis", 2, 0)) == 1,
+        "erik: Frieren S1 3 + special",
+        per.get(("erik", 2, 1)) == 3 and per.get(("erik", 2, 0)) == 1,
     )
     check("anna: Severance S2E1", per.get(("anna", 1, 2)) == 1)
     check("Unknown Show reported as unmatched", "Unknown Show" in server.unmatched_json)
@@ -135,7 +135,7 @@ r3 = requests.post(
 print("  jellyfin changes:", r1.status_code, r2.status_code, r3.status_code)
 sync.run()
 with db.session() as s:
-    me = s.scalar(select(m.MediaUser.id).where(m.MediaUser.name == "dennis"))
+    me = s.scalar(select(m.MediaUser.id).where(m.MediaUser.name == "erik"))
     mine = {
         (w.series_id, w.season_number, w.episode_number): w.watched_on
         for w in s.scalars(select(m.WatchedEpisode).where(m.WatchedEpisode.user_id == me))
@@ -194,10 +194,10 @@ with db.session() as s:
     mark_complete(s, severance, True, date.today())
     s.commit()
     check("write-back: no problems", write_complete(s, severance, factory) == [])
-    dennis_id = s.scalar(select(m.MediaUser.id).where(m.MediaUser.name == "dennis"))
-    corrected = write_corrections(s, severance, dennis_id, [(1, 1)], False, factory)
+    erik_id = s.scalar(select(m.MediaUser.id).where(m.MediaUser.name == "erik"))
+    corrected = write_corrections(s, severance, erik_id, [(1, 1)], False, factory)
     check("write-back: correction without problems", corrected == [])
-    lacking = write_corrections(s, severance, dennis_id, [(5, 1)], True, factory)
+    lacking = write_corrections(s, severance, erik_id, [(5, 1)], True, factory)
     check(
         "write-back: an episode Jellyfin lacks is named",
         lacking == ["Jellyfin: S05E01 not in its library"],
@@ -207,7 +207,7 @@ check(
     "anna now has all 13 Severance episodes played", played(ids["anna"], "Severance") == everything
 )
 check(
-    "dennis: S01E01 unplayed again, the rest played",
+    "erik: S01E01 unplayed again, the rest played",
     played(ids["me"], "Severance") == everything[1:],
 )
 

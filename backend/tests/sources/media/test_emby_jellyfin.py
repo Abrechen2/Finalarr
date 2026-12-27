@@ -25,9 +25,7 @@ def episode(n, season=1, series="s1", played="2026-11-10T20:15:00.0000000Z"):
 @responses.activate
 def test_emby_test_users_and_watched_episodes_with_paging_and_tvdb_ids():
     responses.get(f"{URL}/System/Info", json={"ServerName": "Home Emby", "Version": "4.9.1"})
-    responses.get(
-        f"{URL}/Users", json=[{"Id": "u1", "Name": "Dennis"}, {"Id": "u2", "Name": "Anna"}]
-    )
+    responses.get(f"{URL}/Users", json=[{"Id": "u1", "Name": "Erik"}, {"Id": "u2", "Name": "Anna"}])
     page1 = {"Items": [episode(1), episode(2)], "TotalRecordCount": 3}
     page2 = {"Items": [episode(3, played=None)], "TotalRecordCount": 3}
     responses.get(f"{URL}/Users/u1/Items", json=page1)
@@ -38,7 +36,7 @@ def test_emby_test_users_and_watched_episodes_with_paging_and_tvdb_ids():
     )
     client = EmbyClient(URL, "key", page_size=2)
     assert client.test() == "Home Emby 4.9.1"
-    assert [(u.remote_id, u.name) for u in client.users()] == [("u1", "Dennis"), ("u2", "Anna")]
+    assert [(u.remote_id, u.name) for u in client.users()] == [("u1", "Erik"), ("u2", "Anna")]
     items = client.watched("u1")
     assert [(i.series_tvdb, i.season, i.episode, i.watched_on) for i in items] == [
         (1007, 1, 1, date(2026, 11, 10)),

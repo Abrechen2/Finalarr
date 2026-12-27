@@ -35,7 +35,7 @@ const series = {
     users: [],
     episodes: { '1x1': [7] },
     viewers: [
-      { id: 7, name: 'Dennis', server: 'Emby' },
+      { id: 7, name: 'Erik', server: 'Emby' },
       { id: 8, name: 'Anna', server: 'Emby' },
     ],
     corrected: ['1x2'],
@@ -49,7 +49,7 @@ test('clicking an episode corrects its watched state for the chosen person', asy
     'POST /api/v1/series/5/watched': { body: { ...series.watch, corrected: [] } },
   })
   renderWithProviders(<WatchCorrector series={series} season={season} />)
-  expect(screen.getByRole('button', { name: /S01E01: .*gesehen von Dennis/ })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /S01E01: .*gesehen von Erik/ })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /S01E02: .*manuell korrigiert/ })).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: /^S01E03/ }))
   fireEvent.change(screen.getByLabelText('für'), { target: { value: '8' } })

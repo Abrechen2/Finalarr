@@ -35,7 +35,7 @@ MEDIA = [
     "INSERT INTO media_servers (id, kind, name, url, token_enc, enabled, created_at)"
     " VALUES (1, 'emby', 'Emby', 'http://e', 'x', 1, '2026-01-01')",
     "INSERT INTO media_users (id, server_id, remote_id, name, selected)"
-    " VALUES (1, 1, 'u', 'Dennis', 1)",
+    " VALUES (1, 1, 'u', 'Erik', 1)",
     "INSERT INTO watched_episodes (user_id, series_id, season_number, episode_number)"
     " VALUES (1, 1, 1, 1)",
 ]

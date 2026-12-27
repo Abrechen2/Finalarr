@@ -38,10 +38,10 @@ def db(tmp_path):
     database.migrate()
     with database.session() as s:
         instance = m.SonarrInstance(name="H", url="http://s", api_key_enc="x", webhook_token="t")
-        # Slime: 4 episodes, 3 on disk; Dennis is at E02 (behind), Anna at E01.
+        # Slime: 4 episodes, 3 on disk; Erik is at E02 (behind), Anna at E01.
         slime = m.Series(instance=instance, sonarr_id=1, title="Slime", followed=True, runtime=24)
         slime.seasons.append(_season(1, 4, 3))
-        # Andor: ended, both episodes watched by Dennis (finished).
+        # Andor: ended, both episodes watched by Erik (finished).
         andor = m.Series(
             instance=instance,
             sonarr_id=2,
@@ -51,21 +51,21 @@ def db(tmp_path):
             status="ended",
         )
         andor.seasons.append(_season(1, 2, 2))
-        # Bleach: continuing, Dennis watched E01 two months ago, E02 is on disk (abandoned).
+        # Bleach: continuing, Erik watched E01 two months ago, E02 is on disk (abandoned).
         bleach = m.Series(instance=instance, sonarr_id=3, title="Bleach", followed=True, runtime=24)
         bleach.seasons.append(_season(1, 2, 2))
         # Dune: not followed, so its episodes are unknown.
         dune = m.Series(instance=instance, sonarr_id=4, title="Dune", runtime=60)
         server = m.MediaServer(kind="emby", name="Emby", url="http://e", token_enc="x")
-        dennis = m.MediaUser(remote_id="1", name="Dennis", selected=True)
+        erik = m.MediaUser(remote_id="1", name="Erik", selected=True)
         anna = m.MediaUser(remote_id="2", name="Anna", selected=True)
-        server.users = [dennis, anna]
+        server.users = [erik, anna]
         s.add_all([slime, andor, bleach, dune, server])
         s.flush()
-        _watch(s, dennis, slime, [(1, 1, date(2026, 11, 2)), (1, 2, date(2026, 11, 24))])
+        _watch(s, erik, slime, [(1, 1, date(2026, 11, 2)), (1, 2, date(2026, 11, 24))])
         _watch(s, anna, slime, [(1, 1, date(2026, 11, 23))])
-        _watch(s, dennis, andor, [(1, 1, None), (1, 2, date(2026, 11, 10))])
-        _watch(s, dennis, bleach, [(1, 1, date(2026, 9, 20)), (0, 1, date(2026, 11, 24))])
+        _watch(s, erik, andor, [(1, 1, None), (1, 2, date(2026, 11, 10))])
+        _watch(s, erik, bleach, [(1, 1, date(2026, 9, 20)), (0, 1, date(2026, 11, 24))])
         _watch(s, anna, dune, [(1, 1, date(2026, 11, 3))])
         s.commit()
     yield database
@@ -83,7 +83,7 @@ def test_stats_for_everyone_count_each_episode_once(db):
     assert stats["episodes"] == 6
     assert stats["minutes"] == 24 * 2 + 45 * 2 + 24 + 60
     assert stats["undated"] == 1
-    assert stats["this_week"] == 2  # Slime E01 (Anna, Monday) and E02 (Dennis)
+    assert stats["this_week"] == 2  # Slime E01 (Anna, Monday) and E02 (Erik)
     assert stats["this_month"] == 4  # + Andor E02, Dune E01; Slime E01 counts once
     assert stats["weekly"] == [
         {"week": "2026-11-02", "episodes": 2},
@@ -146,7 +146,7 @@ def test_series_list_filters_and_sorts(db, state, sort, titles):
 def test_a_caught_up_series_that_is_still_running(db):
     with db.session() as s:
         slime = s.scalar(select(m.Series).where(m.Series.title == "Slime"))
-        _watch(s, s.get(m.MediaUser, user_id(s, "Dennis")), slime, [(1, 3, TODAY)])
+        _watch(s, s.get(m.MediaUser, user_id(s, "Erik")), slime, [(1, 3, TODAY)])
         s.commit()
         rows = {r["title"]: r for r in tracker_series(s, None, TODAY)}
         stats = tracker_stats(s, None, TODAY)

@@ -19,7 +19,7 @@ class Client:
         self.items = items
 
     def users(self):
-        return [MediaUserInfo("u1", "Dennis")]
+        return [MediaUserInfo("u1", "Erik")]
 
     def watched(self, user_id):
         return self.items
@@ -39,7 +39,7 @@ def env(tmp_path):
         ]
         series.seasons.append(season)
         server = m.MediaServer(kind="emby", name="Emby", url="http://e", token_enc=box.encrypt("k"))
-        server.users = [m.MediaUser(remote_id="u1", name="Dennis", selected=True, baseline_at=NOW)]
+        server.users = [m.MediaUser(remote_id="u1", name="Erik", selected=True, baseline_at=NOW)]
         s.add_all([series, server])
         s.commit()
     yield db, box
@@ -97,5 +97,5 @@ def test_viewers_and_episode_ids(env):
     db, _ = env
     correct(db, [(1, 1), (1, 2)], True)
     watch = state(db)
-    assert watch["viewers"] == [{"id": 1, "name": "Dennis", "server": "Emby"}]
+    assert watch["viewers"] == [{"id": 1, "name": "Erik", "server": "Emby"}]
     assert watch["episodes"] == {"1x1": [1], "1x2": [1]}

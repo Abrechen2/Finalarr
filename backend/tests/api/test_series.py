@@ -281,7 +281,7 @@ def _watch(app, title, episodes):
     with app.extensions["finalarr.db"].session() as s:
         series = s.scalar(select(m.Series).where(m.Series.title == title))
         server = m.MediaServer(kind="emby", name="Emby", url="http://e", token_enc="x")
-        user = m.MediaUser(remote_id="u1", name="Dennis", selected=True)
+        user = m.MediaUser(remote_id="u1", name="Erik", selected=True)
         server.users = [user]
         s.add(server)
         s.flush()
@@ -299,7 +299,7 @@ def test_detail_and_list_carry_watched_state_and_filters(api, app, library):
     detail = api.get(f"/api/v1/series/{library['slime']}").get_json()
     assert detail["watch"]["users"][0]["watched"] == 2
     viewer = detail["watch"]["viewers"][0]
-    assert viewer["name"] == "Dennis"
+    assert viewer["name"] == "Erik"
     assert detail["watch"]["episodes"]["1x1"] == [viewer["id"]]
     listed = {i["title"]: i for i in api.get("/api/v1/series").get_json()["items"]}
     assert listed["Slime"]["watched"] == 2 and listed["Andor"]["watched"] == 0
@@ -368,7 +368,7 @@ def test_watched_marks_are_written_back_when_switched_on(api, app, library):
             url="http://j",
             token_enc=app.extensions["finalarr.secrets"].encrypt("t"),
         )
-        server.users = [m.MediaUser(remote_id="u1", name="Dennis", selected=True)]
+        server.users = [m.MediaUser(remote_id="u1", name="Erik", selected=True)]
         s.add(server)
         s.commit()
         user_id = server.users[0].id

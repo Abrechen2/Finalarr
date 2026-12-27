@@ -30,22 +30,22 @@ def db(tmp_path):
         andor.seasons.append(a1)
         idle = m.Series(instance=instance, sonarr_id=3, title="Idle", followed=True)
         server = m.MediaServer(kind="plex", name="Plex", url="http://p", token_enc="x")
-        dennis = m.MediaUser(remote_id="1", name="Dennis", selected=True)
+        erik = m.MediaUser(remote_id="1", name="Erik", selected=True)
         anna = m.MediaUser(remote_id="2", name="Anna", selected=True)
-        server.users = [dennis, anna]
+        server.users = [erik, anna]
         s.add_all([slime, andor, idle, server])
         s.flush()
         s.add_all(
             [
                 m.WatchedEpisode(
-                    user_id=dennis.id,
+                    user_id=erik.id,
                     series_id=slime.id,
                     season_number=1,
                     episode_number=1,
                     watched_on=date(2026, 11, 1),
                 ),
                 m.WatchedEpisode(
-                    user_id=dennis.id,
+                    user_id=erik.id,
                     series_id=slime.id,
                     season_number=1,
                     episode_number=2,
@@ -59,14 +59,14 @@ def db(tmp_path):
                     watched_on=date(2026, 11, 2),
                 ),
                 m.WatchedEpisode(
-                    user_id=dennis.id,
+                    user_id=erik.id,
                     series_id=andor.id,
                     season_number=1,
                     episode_number=1,
                     watched_on=date(2026, 10, 1),
                 ),
                 m.WatchedEpisode(
-                    user_id=dennis.id,
+                    user_id=erik.id,
                     series_id=andor.id,
                     season_number=1,
                     episode_number=2,
@@ -88,11 +88,11 @@ def test_series_watch_per_user_and_episode(db):
         state = series_watch(s, by_title(s, "Slime"))
     assert state["enabled"] is True
     assert state["users"] == [
-        {"name": "Dennis", "server": "Plex", "watched": 2, "last_watched": "2026-11-08"},
+        {"name": "Erik", "server": "Plex", "watched": 2, "last_watched": "2026-11-08"},
         {"name": "Anna", "server": "Plex", "watched": 1, "last_watched": "2026-11-02"},
     ]
     ids = {v["name"]: v["id"] for v in state["viewers"]}
-    assert state["episodes"] == {"1x1": [ids["Dennis"], ids["Anna"]], "1x2": [ids["Dennis"]]}
+    assert state["episodes"] == {"1x1": [ids["Erik"], ids["Anna"]], "1x2": [ids["Erik"]]}
     assert state["corrected"] == []
     assert state["unwatched_on_disk"] == 1  # E03 is on disk, nobody saw it; E04 has no file
     assert state["next_unwatched"] == {"season": 1, "episode": 3}
@@ -155,11 +155,9 @@ def test_unwatched_counts_only_after_the_furthest_watched_episode(db):
     with db.session() as s:
         slime = by_title(s, "Slime")
         s.query(m.WatchedEpisode).filter_by(series_id=slime.id).delete()
-        dennis = s.scalar(select(m.MediaUser).where(m.MediaUser.name == "Dennis"))
+        erik = s.scalar(select(m.MediaUser).where(m.MediaUser.name == "Erik"))
         s.add(
-            m.WatchedEpisode(
-                user_id=dennis.id, series_id=slime.id, season_number=1, episode_number=2
-            )
+            m.WatchedEpisode(user_id=erik.id, series_id=slime.id, season_number=1, episode_number=2)
         )
         s.commit()
         state = series_watch(s, slime)
@@ -168,9 +166,7 @@ def test_unwatched_counts_only_after_the_furthest_watched_episode(db):
             {"season": 1, "episode": 3},
         )
         s.add(
-            m.WatchedEpisode(
-                user_id=dennis.id, series_id=slime.id, season_number=1, episode_number=3
-            )
+            m.WatchedEpisode(user_id=erik.id, series_id=slime.id, season_number=1, episode_number=3)
         )
         s.commit()
         state = series_watch(s, slime)
@@ -294,7 +290,7 @@ def test_marking_an_episode_unwatched_shortens_the_mark(db):
         for episode in series.seasons[0].episodes:
             episode.has_file = False
         mark_complete(s, series, True, date(2026, 11, 20))
-        user = s.scalar(select(m.MediaUser).where(m.MediaUser.name == "Dennis"))
+        user = s.scalar(select(m.MediaUser).where(m.MediaUser.name == "Erik"))
         correct_watched(s, series.id, user.id, [(2, 2), (2, 3)], False, date(2026, 11, 21))
         assert series.watched_through == 200_001  # ends before S02E02 now
 

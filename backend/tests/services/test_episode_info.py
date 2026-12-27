@@ -85,7 +85,7 @@ def env(tmp_path):
         ]
         series.seasons.append(season)
         server = m.MediaServer(kind="emby", name="Emby", url="http://e", token_enc="x")
-        server.users = [m.MediaUser(remote_id="u1", name="Dennis", selected=True)]
+        server.users = [m.MediaUser(remote_id="u1", name="Erik", selected=True)]
         s.add_all([series, server])
         s.commit()
     yield db

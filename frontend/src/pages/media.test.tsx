@@ -17,10 +17,10 @@ const series = {
   watch: {
     enabled: true,
     users: [
-      { name: 'Dennis', server: 'Plex', watched: 2, last_watched: '2026-11-08' },
+      { name: 'Erik', server: 'Plex', watched: 2, last_watched: '2026-11-08' },
       { name: 'Anna', server: 'Plex', watched: 1, last_watched: null },
     ],
-    episodes: { '1x1': ['Dennis', 'Anna'] },
+    episodes: { '1x1': ['Erik', 'Anna'] },
     unwatched_on_disk: 1,
     next_unwatched: { season: 1, episode: 3 },
   },
@@ -31,7 +31,7 @@ test('watch panel shows who watched what and switches the follow mode', async ()
     'PATCH /api/v1/series/5': { body: { ...series, follow_mode: 'never' } },
   })
   renderWithProviders(<WatchPanel series={series} />)
-  expect(screen.getByText(/Dennis: 2 Folgen, zuletzt/)).toBeInTheDocument()
+  expect(screen.getByText(/Erik: 2 Folgen, zuletzt/)).toBeInTheDocument()
   expect(screen.getByText('Anna: 1 Folgen')).toBeInTheDocument()
   expect(
     screen.getByText('1 Folge auf der Platte ist noch ungesehen, als Nächstes S01E03.'),
@@ -63,7 +63,7 @@ test('watched episodes are marked in the grid', () => {
     <EpisodeGrid
       season={1}
       now={new Date('2026-11-14T00:00:00Z')}
-      watched={{ '1x1': ['Dennis', 'Anna'] }}
+      watched={{ '1x1': ['Erik', 'Anna'] }}
       episodes={[1, 2].map((n) => ({
         id: n,
         number: n,
@@ -76,7 +76,7 @@ test('watched episodes are marked in the grid', () => {
       }))}
     />,
   )
-  expect(screen.getByLabelText(/S01E01: .*gesehen von Dennis, Anna/)).toBeInTheDocument()
+  expect(screen.getByLabelText(/S01E01: .*gesehen von Erik, Anna/)).toBeInTheDocument()
   expect(screen.getByLabelText('S01E02: vorhanden')).toBeInTheDocument()
 })
 
@@ -92,7 +92,7 @@ const server = {
   last_error: null,
   unmatched: ['Severance'],
   users: [
-    { id: 7, name: 'Dennis', selected: true, watched_episodes: 42 },
+    { id: 7, name: 'Erik', selected: true, watched_episodes: 42 },
     { id: 8, name: 'Kids', selected: false, watched_episodes: 0 },
   ],
 }
@@ -218,7 +218,7 @@ test('episodes up to the watched-it-all mark get the check mark', () => {
       season={1}
       now={new Date('2026-11-14T00:00:00Z')}
       markedThrough={100_002}
-      watched={{ '1x1': ['Dennis'] }}
+      watched={{ '1x1': ['Erik'] }}
       episodes={[1, 2, 3].map((n) => ({
         id: n,
         number: n,
@@ -231,7 +231,7 @@ test('episodes up to the watched-it-all mark get the check mark', () => {
       }))}
     />,
   )
-  expect(screen.getByLabelText(/S01E01: .*gesehen von Dennis/)).toBeInTheDocument()
+  expect(screen.getByLabelText(/S01E01: .*gesehen von Erik/)).toBeInTheDocument()
   expect(
     screen.getByLabelText('S01E02: vorhanden, als komplett gesehen markiert'),
   ).toBeInTheDocument()

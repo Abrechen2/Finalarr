@@ -11,7 +11,7 @@ def _seed(app, selected=True):
         season.episodes += [m.Episode(sonarr_episode_id=i, number=i, has_file=True) for i in (1, 2)]
         series.seasons.append(season)
         server = m.MediaServer(kind="emby", name="Emby", url="http://e", token_enc="x")
-        user = m.MediaUser(remote_id="1", name="Dennis", selected=selected)
+        user = m.MediaUser(remote_id="1", name="Erik", selected=selected)
         server.users = [user]
         s.add_all([series, server])
         s.flush()
@@ -32,7 +32,7 @@ def test_stats_and_series(api, app):
     uid = _seed(app)
     stats = api.get("/api/v1/watch/stats?weeks=4").get_json()
     assert (stats["episodes"], stats["this_week"], len(stats["weekly"])) == (1, 1, 4)
-    assert stats["users"] == [{"id": uid, "name": "Dennis", "server": "Emby"}]
+    assert stats["users"] == [{"id": uid, "name": "Erik", "server": "Emby"}]
     assert api.get(f"/api/v1/watch/stats?user={uid}").get_json()["episodes"] == 1
     rows = api.get("/api/v1/watch/series?state=behind&sort=open").get_json()
     assert [(r["title"], r["unwatched"], r["next"]) for r in rows] == [

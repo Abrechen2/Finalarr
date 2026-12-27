@@ -68,7 +68,7 @@ def env(tmp_path):
             kind="emby", name="Emby", url="http://emby", token_enc=box.encrypt("k")
         )
         server.users = [
-            m.MediaUser(remote_id="u1", name="Dennis", selected=True),
+            m.MediaUser(remote_id="u1", name="Erik", selected=True),
             m.MediaUser(remote_id="u2", name="Anna", selected=False),
         ]
         s.add(server)
@@ -95,7 +95,7 @@ def series(db, title):
         return s.scalar(select(m.Series).where(m.Series.title == title))
 
 
-USERS = [MediaUserInfo("u1", "Dennis"), MediaUserInfo("u2", "Anna"), MediaUserInfo("u3", "Guest")]
+USERS = [MediaUserInfo("u1", "Erik"), MediaUserInfo("u2", "Anna"), MediaUserInfo("u3", "Guest")]
 
 
 def test_watched_series_are_followed_automatically(env):
@@ -126,8 +126,8 @@ def test_watched_series_are_followed_automatically(env):
         server = s.scalar(select(m.MediaServer))
         assert server.last_error is None and server.last_sync_at is not None
         assert server.unmatched_json == '["No TVDB", "Not in Sonarr"]'
-        assert [u.name for u in server.users] == ["Dennis", "Anna", "Guest"]
-        assert s.query(m.WatchedEpisode).count() == 6  # only Dennis, matched series only
+        assert [u.name for u in server.users] == ["Erik", "Anna", "Guest"]
+        assert s.query(m.WatchedEpisode).count() == 6  # only Erik, matched series only
 
 
 def test_old_views_do_not_count_and_thresholds_are_settings(env):
@@ -173,7 +173,7 @@ def test_a_failing_server_keeps_its_data_and_records_the_error(env):
 
 def test_users_gone_from_the_server_are_removed(env):
     db, _ = env
-    run(env, FakeClient([MediaUserInfo("u1", "Dennis")], {"u1": []}))
+    run(env, FakeClient([MediaUserInfo("u1", "Erik")], {"u1": []}))
     with db.session() as s:
         assert [u.remote_id for u in s.scalars(select(m.MediaUser))] == ["u1"]
 

@@ -15,7 +15,7 @@ class FakeClient:
         return "Home Emby 4.9"
 
     def users(self):
-        return [MediaUserInfo("u1", "Dennis"), MediaUserInfo("u2", "Anna")]
+        return [MediaUserInfo("u1", "Erik"), MediaUserInfo("u2", "Anna")]
 
     def watched(self, user_id):
         return []
@@ -43,7 +43,7 @@ def test_add_tests_the_connection_lists_users_and_masks_the_token(api, app, fake
     assert server["token"].startswith("***") and "emby-secret-token" not in str(server)
     assert server["version"] == "Home Emby 4.9"
     assert [(u["name"], u["selected"]) for u in server["users"]] == [
-        ("Dennis", False),
+        ("Erik", False),
         ("Anna", False),
     ]
     with app.extensions["finalarr.db"].session() as s:

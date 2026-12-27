@@ -33,7 +33,7 @@ def test_plex_identity_accounts_history_and_tvdb_guids():
             "MediaContainer": {
                 "Account": [
                     {"id": 0, "name": ""},
-                    {"id": 1, "name": "dennis"},
+                    {"id": 1, "name": "erik"},
                     {"id": 7, "name": "Kids"},
                 ]
             }
@@ -74,7 +74,7 @@ def test_plex_identity_accounts_history_and_tvdb_guids():
     )
     client = PlexClient(URL, "token", page_size=2)
     assert client.test() == "Home Plex 1.42.1"
-    assert [(u.remote_id, u.name) for u in client.users()] == [("1", "dennis"), ("7", "Kids")]
+    assert [(u.remote_id, u.name) for u in client.users()] == [("1", "erik"), ("7", "Kids")]
     items = client.watched("1")
     # newest view per episode wins, movies are ignored
     assert [(i.series_tvdb, i.season, i.episode, i.watched_on) for i in items] == [
