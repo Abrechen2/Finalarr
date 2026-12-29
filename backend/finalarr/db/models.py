@@ -468,5 +468,6 @@ class LibraryFinding(Base):
     details_json: Mapped[str] = mapped_column(Text, default="{}")
     first_seen: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
     ignored_at: Mapped[datetime | None] = mapped_column(UtcDateTime())
+    report_pending: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
 
     series: Mapped[Series | None] = relationship()

@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, time, timedelta, tzinfo
 from typing import Any
 
@@ -43,6 +43,8 @@ NIGHTLY_AT = time(3, 12)
 # One slow series must not end the run, a Sonarr that is down should.
 MAX_UNREACHABLE_IN_A_ROW = 3
 TITLES_IN_EVENT = 5
+# One title per successfully checked series (local ID) or unmapped folder (path).
+CheckedTitles = dict[int | str, str]
 
 
 class LibraryChecker:
@@ -90,9 +92,11 @@ class LibraryChecker:
             s.commit()
         checked = failed = 0
         error: str | None = None
-        fresh: list[str] = []
+        confirmed: CheckedTitles = {}
         try:
-            checked, failed, fresh = self._all_series(instance_id, self._client_factory(instance))
+            checked, failed, confirmed = self._all_series(
+                instance_id, self._client_factory(instance)
+            )
         except (SonarrError, SecretDecryptError) as problem:
             error = str(problem)
             log.warning("Library check of instance %s stopped: %s", instance_id, error)
@@ -103,12 +107,12 @@ class LibraryChecker:
             done.finished_at, done.error = self._clock(), error
             if error is None:
                 done.checked, done.failed = checked, failed
-                # The first run only takes stock.
-                if fresh and not first:
-                    self._report(s, instance_id, fresh)
+                titles = _take_pending(s, instance_id, confirmed, first)
+                if titles:
+                    self._report(s, instance_id, titles)
             s.commit()
 
-    def _all_series(self, instance_id: int, client: Any) -> tuple[int, int, list[str]]:
+    def _all_series(self, instance_id: int, client: Any) -> tuple[int, int, CheckedTitles]:
         listed: list[LibrarySeries] = client.library_series()
         with self._db.session() as s:
             rows = s.execute(
@@ -116,7 +120,7 @@ class LibraryChecker:
             )
             ids = {sonarr_id: series_id for sonarr_id, series_id in rows}
         checked = failed = unreachable = 0
-        fresh: list[str] = []
+        confirmed: CheckedTitles = {}
         for series in listed:
             series_id = ids.get(series.id)
             if series_id is None:
@@ -132,12 +136,12 @@ class LibraryChecker:
                 continue
             unreachable = 0
             checked += 1
-            if self._store(instance_id, series_id, findings):
-                fresh.append(series.title)
-        fresh += self._folders(instance_id, client)
-        return checked, failed, fresh
+            self._store(instance_id, series_id, findings)
+            confirmed[series_id] = series.title
+        confirmed.update(self._folders(instance_id, client))
+        return checked, failed, confirmed
 
-    def _folders(self, instance_id: int, client: Any) -> list[str]:
+    def _folders(self, instance_id: int, client: Any) -> CheckedTitles:
         """Folders Sonarr has no series for; an unreadable root keeps its findings."""
         roots = client.root_folders()
         with self._db.session() as s:
@@ -150,30 +154,28 @@ class LibraryChecker:
                 if root.accessible
                 for folder in root.unmapped_folders
             ]
-            fresh = self._merge(s, instance_id, None, [f for f in known if f not in kept], findings)
+            self._merge(s, instance_id, None, [f for f in known if f not in kept], findings)
             s.commit()
-        return [f.items[0] for f in fresh]
+        return {f.key: f.items[0] for f in findings}
 
-    def _store(self, instance_id: int, series_id: int, findings: list[Finding]) -> bool:
+    def _store(self, instance_id: int, series_id: int, findings: list[Finding]) -> None:
         with self._db.session() as s:
             if s.get(m.Series, series_id) is None:
-                return False
+                return
             known = s.scalars(_scope(instance_id, series_id)).all()
-            fresh = self._merge(s, instance_id, series_id, known, findings)
+            self._merge(s, instance_id, series_id, known, findings)
             s.commit()
-        return any(f.type not in HINT_TYPES for f in fresh)
 
     def _merge(
         self,
         s: Session,
         instance_id: int,
         series_id: int | None,
-        known: Any,
+        known: Sequence[m.LibraryFinding],
         findings: list[Finding],
-    ) -> list[Finding]:
-        """Replace the stored findings; returns the new ones and those that grew."""
+    ) -> None:
+        """Keep new or enlarged findings pending across interrupted runs."""
         rows = {(row.type, row.key): row for row in known}
-        fresh = []
         for finding in findings:
             row = rows.pop((finding.type, finding.key), None)
             if row is None:
@@ -184,19 +186,18 @@ class LibraryChecker:
                     key=finding.key,
                     season=finding.season,
                     first_seen=self._clock(),
+                    report_pending=finding.type not in HINT_TYPES,
                 )
                 s.add(row)
-                fresh.append(finding)
             elif not set(finding.items) <= set(json.loads(row.items_json)):
                 row.ignored_at = None  # ignoring covered what was there then
-                fresh.append(finding)
+                row.report_pending = finding.type not in HINT_TYPES
             elif row.ignored_at is not None:
                 continue  # keep the ignored items, so one that comes back stays ignored
             row.items_json = json.dumps(finding.items)
             row.details_json = json.dumps(finding.details)
         for row in rows.values():
             s.delete(row)
-        return fresh
 
     def _report(self, s: Session, instance_id: int, titles: list[str]) -> None:
         stamp = self._clock().isoformat()
@@ -215,6 +216,24 @@ class LibraryChecker:
         s.flush()
         if self._on_events:
             self._on_events(s, [event])
+
+
+def _take_pending(s: Session, instance_id: int, confirmed: CheckedTitles, first: bool) -> list[str]:
+    """Clear flags in the event transaction. Recheck ignores made during the scan."""
+    query = (
+        select(m.LibraryFinding)
+        .where(m.LibraryFinding.instance_id == instance_id, m.LibraryFinding.report_pending)
+        .order_by(m.LibraryFinding.id)
+    )
+    titles: CheckedTitles = {}
+    for row in s.scalars(query):
+        if not first and row.ignored_at is None:
+            key = row.series_id if row.series_id is not None else row.key
+            if key not in confirmed:
+                continue  # unreadable this time, wait for a successful check
+            titles[key] = confirmed[key]
+        row.report_pending = False
+    return list(titles.values())
 
 
 def _scope(instance_id: int, series_id: int | None) -> Any:

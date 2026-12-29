@@ -89,6 +89,8 @@ def patch_finding(finding_id: int) -> ResponseReturnValue:
         if row is None:
             raise not_found("Finding")
         row.ignored_at = utcnow() if body.ignored else None
+        if body.ignored:
+            row.report_pending = False
         s.commit()
         return _finding(row)
 

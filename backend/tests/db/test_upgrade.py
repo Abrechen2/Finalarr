@@ -133,3 +133,21 @@ def test_google_news_stays_on_for_installations_that_had_it_and_is_off_for_new_o
     with fresh.session() as s:
         assert load_settings(s)["series_news_web"] is False
     fresh.dispose()
+
+
+def test_existing_findings_are_not_queued_by_the_upgrade(tmp_path):
+    db = Database(tmp_path / "finalarr.db")
+    command.upgrade(db._alembic(), "0020")
+    _run(
+        db,
+        [
+            OLDEST[0],
+            "INSERT INTO library_findings"
+            " (instance_id, type, key, items_json, details_json, first_seen)"
+            " VALUES (1, 'unknown_folder', '/tv/Fog', '[\"Fog\"]', '{}', '2026-01-01')",
+        ],
+    )
+    db.migrate()
+    with db.engine.connect() as connection:
+        assert connection.execute(text("SELECT report_pending FROM library_findings")).one() == (0,)
+    db.dispose()

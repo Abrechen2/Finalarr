@@ -9,6 +9,7 @@ from sqlalchemy import select
 from finalarr.crypto import SecretBox
 from finalarr.db import models as m
 from finalarr.db.session import Database
+from finalarr.services.delivery import create_deliveries
 from finalarr.services.library_check import MAX_UNREACHABLE_IN_A_ROW, LibraryChecker, _minutes
 from finalarr.sources.sonarr import SonarrResponseError, SonarrUnreachable
 
@@ -201,3 +202,93 @@ def test_minutes():
     assert _minutes("1:05:00") == 65
     assert _minutes("") is None
     assert _minutes("soon") is None
+
+
+def abort_after_first_series(env):
+    db, sonarr, checker, clock, sent = env
+    with db.session() as s:
+        s.add(m.Series(instance_id=1, sonarr_id=4, title="Moon Orchard"))
+        s.commit()
+    sonarr.add(make_series(4, "Moon Orchard"))
+    sonarr.broken = dict.fromkeys((2, 3, 4), SonarrUnreachable("offline"))
+    next_night(clock)
+    checker.run()
+    assert state(db)[2] == "offline"
+    assert ("unknown_episode", "Slime") in findings(db)
+    assert sent == []
+    sonarr.broken.clear()
+
+
+def test_aborted_run_recovers_once_after_restart_and_failed_handoff(env):
+    db, sonarr, checker, clock, _ = env
+    checker.run()
+    sonarr.disk[1] = [STRAY, "Moon - S28E01.mkv"]
+    abort_after_first_series(env)
+    with db.session() as s:
+        s.add(m.Channel(name="Test", kind="telegram", apprise_url_enc="x"))
+        s.commit()
+
+    def handoff(session, events):
+        create_deliveries(session, events)
+        if fail:
+            raise RuntimeError("interrupted handoff")
+
+    restarted = LibraryChecker(
+        db,
+        SecretBox(Fernet.generate_key().decode()),
+        on_events=handoff,
+        client_factory=lambda _: sonarr,
+        clock=lambda: clock["now"],
+    )
+    next_night(clock)
+    fail = True
+    with pytest.raises(RuntimeError, match="interrupted handoff"):
+        restarted.run()
+    with db.session() as s:
+        assert s.scalar(select(m.Event)) is None
+        assert s.scalar(select(m.Delivery)) is None
+    fail = False
+    restarted.run()
+    next_night(clock)
+    restarted.run()
+    with db.session() as s:
+        event = s.scalars(select(m.Event)).one()
+        assert event.type == "library_findings"
+        assert json.loads(event.payload_json) == {"title": "Slime", "count": 1, "more": 0}
+        assert s.scalars(select(m.Delivery)).one().event_id == event.id
+
+
+@pytest.mark.parametrize("case", ["first", "ignored", "resolved", "unchanged", "grew"])
+def test_only_outstanding_findings_return_after_an_abort(env, case):
+    db, sonarr, checker, clock, sent = env
+    if case == "grew":
+        sonarr.disk[1] = [STRAY]
+    if case != "first":
+        checker.run()
+    sonarr.disk[1] = [STRAY, "Moon - S27E02.mkv"] if case == "grew" else [STRAY]
+    abort_after_first_series(env)
+    if case == "ignored":
+        ignore_all(db)
+    if case == "resolved":
+        sonarr.disk[1] = []
+    for _ in range(2):
+        next_night(clock)
+        checker.run()
+    expected = [{"title": "Slime", "count": 1, "more": 0}]
+    assert sent == (expected if case in {"unchanged", "grew"} else [])
+
+
+def test_unreadable_series_waits_while_new_folders_are_reported(env):
+    _, sonarr, checker, clock, sent = env
+    checker.run()
+    sonarr.disk[1] = [STRAY]
+    abort_after_first_series(env)
+    sonarr.broken[1] = SonarrResponseError("unreadable")
+    sonarr.unmapped = ["Fog Vale", "Moon Orchard"]
+    next_night(clock)
+    checker.run()
+    assert sent == [{"title": "Fog Vale, Moon Orchard", "count": 2, "more": 0}]
+    sonarr.broken.clear()
+    next_night(clock)
+    checker.run()
+    assert sent[1:] == [{"title": "Slime", "count": 1, "more": 0}]
