@@ -138,3 +138,23 @@ def test_legacy_tvdb_agent_guid_is_understood():
     )
     [only] = PlexClient(URL, "t").watched("1")
     assert (only.series_tvdb, only.season, only.episode) == (81189, 2, 3)
+
+
+@responses.activate
+def test_history_without_total_uses_page_length_and_counts_movies():
+    url = f"{URL}/status/sessions/history/all"
+    first = [{"type": "movie"}, item("21", 1, 1, show=None)]
+    responses.get(url, json={"MediaContainer": {"size": 2, "Metadata": first}})
+    responses.get(
+        url, json={"MediaContainer": {"size": 1, "Metadata": [item("22", 1, 2, show=None)]}}
+    )
+    assert [i.episode for i in PlexClient(URL, "t", page_size=2).watched("1")] == [1, 2]
+    assert responses.calls[1].request.headers["X-Plex-Container-Start"] == "2"
+
+
+@responses.activate
+@pytest.mark.parametrize("page", [{}, {"size": 2}, {"totalSize": 1}, {"Metadata": None}])
+def test_missing_history_is_not_a_confirmed_empty_history(page):
+    responses.get(f"{URL}/status/sessions/history/all", json={"MediaContainer": page})
+    with pytest.raises(MediaError, match="incomplete_watch_history"):
+        PlexClient(URL, "t").watched("1")

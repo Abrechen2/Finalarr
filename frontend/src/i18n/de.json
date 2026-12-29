@@ -610,6 +610,7 @@
     "users": "Wessen Wiedergabe zählt?",
     "watchedCount": "{{count}} Folgen gesehen",
     "lastSync": "Zuletzt abgeglichen: {{time}}",
+    "incompleteHistory": "Der Verlauf ist unvollständig. Der bisherige Sehstand bleibt erhalten.",
     "neverSynced": "Noch nicht abgeglichen",
     "syncNow": "Jetzt abgleichen",
     "syncQueued": "Abgleich angestoßen.",

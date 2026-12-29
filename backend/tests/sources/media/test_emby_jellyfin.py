@@ -228,3 +228,20 @@ def test_episode_texts_come_from_the_server_with_its_nfo_data():
 def test_episode_texts_of_a_series_the_server_lacks_are_empty():
     responses.get(f"{URL}/Users/u1/Items", json=SERIES_PAGE)
     assert EmbyClient(URL, "key").episode_texts("u1", 5) == []
+
+
+@responses.activate
+def test_watched_without_total_reads_until_empty_after_full_pages():
+    url = f"{URL}/Users/u1/Items"
+    for n in (1, 2):
+        responses.get(url, json={"Items": [episode(n, series=None)]})
+    responses.get(url, json={"Items": []})
+    assert [i.episode for i in EmbyClient(URL, "k", page_size=1).watched("u1")] == [1, 2]
+    assert "StartIndex=2" in responses.calls[2].request.url
+
+
+@responses.activate
+def test_server_repeating_a_full_page_without_a_total_fails_safely():
+    responses.get(f"{URL}/Items", json={"Items": [episode(1, series=None)]})
+    with pytest.raises(MediaError, match="incomplete_watch_history"):
+        JellyfinClient(URL, "k", page_size=1).watched("u1")

@@ -185,6 +185,10 @@ function ServerCard({ server }: { server: MediaServerView }) {
       }),
     onSuccess: refresh,
   })
+  const syncError =
+    server.last_error === 'incomplete_watch_history'
+      ? t('media.incompleteHistory')
+      : server.last_error
   const failed = follow.error ?? select.error ?? sync.error ?? remove.error
   return (
     <li className="flex flex-col gap-3 rounded-card border border-line p-4">
@@ -218,7 +222,7 @@ function ServerCard({ server }: { server: MediaServerView }) {
         </div>
       </div>
       <p className={`text-sm ${server.last_error ? 'text-bad' : 'text-muted'}`}>
-        {server.last_error ??
+        {syncError ??
           (server.last_sync_at
             ? t('media.lastSync', { time: formatDate(server.last_sync_at, i18n.language, true) })
             : t('media.neverSynced'))}

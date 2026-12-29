@@ -610,6 +610,7 @@
     "users": "Whose viewing counts?",
     "watchedCount": "{{count}} episodes watched",
     "lastSync": "Last synced: {{time}}",
+    "incompleteHistory": "Watch history is incomplete. Your previous watch progress has been kept.",
     "neverSynced": "Not synced yet",
     "syncNow": "Sync now",
     "syncQueued": "Sync started.",

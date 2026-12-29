@@ -16,6 +16,39 @@ class MediaError(RuntimeError):
     pass
 
 
+class IncompleteHistory(MediaError):
+    def __init__(self) -> None:
+        super().__init__("incomplete_watch_history")
+
+
+@dataclass
+class HistoryPages:
+    """Count raw rows before filtering out movies, repeats or unmatched episodes."""
+
+    limit: int
+    start: int = 0
+    total: int | None = None
+    previous: list[dict[str, Any]] | None = None
+
+    def complete(self, rows: list[dict[str, Any]], total: Any) -> bool:
+        if total is not None:
+            if not str(total).isdecimal():
+                raise IncompleteHistory()
+            count = int(total)
+            if (self.total is not None and count != self.total) or (count == 0 and rows):
+                raise IncompleteHistory()
+            self.total = count
+        if rows and rows == self.previous:
+            raise IncompleteHistory()  # server ignored the offset
+        self.previous = rows
+        self.start += len(rows)
+        if self.total is None:
+            return len(rows) < self.limit
+        if not rows and self.start < self.total:
+            raise IncompleteHistory()
+        return self.start >= self.total
+
+
 @dataclass(frozen=True)
 class MediaUserInfo:
     remote_id: str

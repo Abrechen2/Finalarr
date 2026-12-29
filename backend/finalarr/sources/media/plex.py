@@ -11,6 +11,8 @@ import requests
 
 from finalarr.sources.media.base import (
     DEFAULT_PAGE_SIZE,
+    HistoryPages,
+    IncompleteHistory,
     MediaError,
     MediaUserInfo,
     WatchedItem,
@@ -75,14 +77,18 @@ class PlexClient:
 
     def watched(self, user_id: str) -> list[WatchedItem]:
         latest: dict[str, dict[str, Any]] = {}
-        start = 0
+        pages = HistoryPages(self._page)
         while True:
             page = self._get(
                 "/status/sessions/history/all",
                 {"accountID": user_id, "sort": "viewedAt:desc"},
-                start=start,
+                start=pages.start,
             )
-            rows = page.get("Metadata", [])
+            # Plex can omit Metadata for an explicitly empty page.
+            empty = page.get("size", page.get("totalSize")) in (0, "0")
+            rows = page.get("Metadata", [] if empty else None)
+            if not isinstance(rows, list) or str(page.get("size", len(rows))) != str(len(rows)):
+                raise IncompleteHistory()
             for row in rows:
                 if row.get("type") != "episode":
                     continue
@@ -91,8 +97,7 @@ class PlexClient:
                     latest[key].get("viewedAt") or 0
                 ):
                     latest[key] = row
-            start += len(rows)
-            if not rows or start >= int(page.get("totalSize") or page.get("size") or 0):
+            if pages.complete(rows, page.get("totalSize")):
                 break
         shows = sorted(
             {

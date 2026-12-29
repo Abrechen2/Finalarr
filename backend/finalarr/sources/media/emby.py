@@ -9,6 +9,8 @@ import requests
 
 from finalarr.sources.media.base import (
     DEFAULT_PAGE_SIZE,
+    HistoryPages,
+    IncompleteHistory,
     MediaError,
     MediaUserInfo,
     WatchedItem,
@@ -72,7 +74,7 @@ class EmbyClient:
     def watched(self, user_id: str) -> list[WatchedItem]:
         path, extra = self._items_route(user_id)
         episodes: list[dict[str, Any]] = []
-        start = 0
+        pages = HistoryPages(self._page)
         while True:
             page = self._get(
                 path,
@@ -83,16 +85,15 @@ class EmbyClient:
                     "IsPlayed": "true",
                     "Fields": "ProviderIds",
                     "EnableImages": "false",
-                    "StartIndex": start,
+                    "StartIndex": pages.start,
                     "Limit": self._page,
                 },
             )
             rows = page.get("Items") if isinstance(page, dict) else None
             if not isinstance(rows, list):
-                raise MediaError(f"Unexpected response from {self.name}")
+                raise IncompleteHistory()
             episodes += rows
-            start += len(rows)
-            if not rows or start >= int(page.get("TotalRecordCount") or 0):
+            if pages.complete(rows, page.get("TotalRecordCount")):
                 break
         series_ids = sorted({str(e["SeriesId"]) for e in episodes if e.get("SeriesId")})
         tvdb = self._series_tvdb(path, extra, series_ids)

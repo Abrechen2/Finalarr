@@ -254,3 +254,12 @@ test('a failed write-back is shown after marking a series', async () => {
     'Nicht zurückgeschrieben: JF: Jellyfin cannot be reached',
   )
 })
+
+test('incomplete history explains why the previous watch progress is still shown', async () => {
+  mockFetch({
+    'GET /api/v1/media-servers': { body: [{ ...server, last_error: 'incomplete_watch_history' }] },
+    'GET /api/v1/settings': { body: {} },
+  })
+  renderWithProviders(<MediaServersSettings />)
+  expect(await screen.findByText(/Der Verlauf ist unvollständig/)).toBeInTheDocument()
+})

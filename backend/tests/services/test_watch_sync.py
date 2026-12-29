@@ -10,7 +10,7 @@ from finalarr.db.session import Database
 from finalarr.services.reconcile_queue import take_all
 from finalarr.services.settings_store import save_settings
 from finalarr.services.watch_sync import WatchSync
-from finalarr.sources.media import MediaError, MediaUserInfo, WatchedItem
+from finalarr.sources.media import MediaError, MediaUserInfo, WatchedItem, client_for
 
 NOW = datetime(2026, 11, 14, 12, tzinfo=UTC)
 RECENT = date(2026, 11, 10)
@@ -219,3 +219,41 @@ def test_a_token_that_cannot_be_decrypted_is_an_error_not_a_crash(env):
     WatchSync(db, env[1], clock=lambda: NOW).run()
     with db.session() as s:
         assert "FINALARR_SECRET_KEY" in s.scalar(select(m.MediaServer)).last_error
+
+
+@pytest.mark.parametrize("kind", ["plex", "emby", "jellyfin"])
+@pytest.mark.parametrize("last_total", [3, None, 0])
+def test_truncated_history_keeps_last_sync_until_confirmed_empty(env, kind, last_total):
+    db, box = env
+    run(env, FakeClient(USERS, {"u1": [w(100, 1, 7)]}))
+    with db.session() as s:
+        server = s.get_one(m.MediaServer, 1)
+        server.kind = kind
+        s.commit()
+
+    client = client_for(kind, "http://media.test", "test")
+    client.users = lambda: USERS
+    if kind == "plex":
+        pages = [
+            {"Metadata": [{"type": "movie"}], "size": 1, "totalSize": 3},
+            {"size": 0, "totalSize": last_total},
+            {"size": 0, "totalSize": 0},
+        ]
+    else:
+        pages = [
+            {"Items": [{"ParentIndexNumber": 1, "IndexNumber": 8}], "TotalRecordCount": 3},
+            {"Items": [], "TotalRecordCount": last_total},
+            {"Items": [], "TotalRecordCount": 0},
+        ]
+    client._get = lambda *args, **kwargs: pages.pop(0)
+    sync = WatchSync(db, box, client_factory=lambda _: client)
+    sync.sync_server(1)
+    with db.session() as s:
+        assert s.scalars(select(m.WatchedEpisode.episode_number)).all() == [7]
+        server = s.get_one(m.MediaServer, 1)
+        assert server.last_sync_at == NOW
+        assert server.last_error == "incomplete_watch_history"
+    sync.sync_server(1)
+    with db.session() as s:
+        assert s.scalar(select(m.WatchedEpisode)) is None
+        assert s.get_one(m.MediaServer, 1).last_error is None
