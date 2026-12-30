@@ -58,3 +58,30 @@ jobs:
         run: npm run format:check
       - name: Vitest
         run: npm run coverage
+
+  image:
+    name: Docker image (amd64, build only)
+    needs: [backend, frontend]
+    # Configure the repository variable only after the rootless builder is ready.
+    # Shared cache, no export. Never use this builder for release artifacts.
+    if: >-
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      && vars.FINALARR_BUILDKIT_ADDR != ''
+    runs-on: homelab-docker
+    env:
+      BUILDKIT_HOST: ${{ vars.FINALARR_BUILDKIT_ADDR }}
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install buildctl
+        run: |
+          set -eu
+          curl -fsSLo /tmp/buildkit.tgz https://github.com/moby/buildkit/releases/download/v0.35.2/buildkit-v0.35.2.linux-amd64.tar.gz
+          echo "4c4f173e211d644cc02b04f6af5701d570888edcc28509e2b2835fa1cff49b67  /tmp/buildkit.tgz" | sha256sum -c -
+          tar -xzf /tmp/buildkit.tgz -C /usr/local bin/buildctl
+      - name: Check the Dockerfile
+        run: >-
+          buildctl --addr "$BUILDKIT_HOST" build --progress=plain
+          --frontend dockerfile.v0 --local context=. --local dockerfile=.
+          --opt platform=linux/amd64 --opt build-arg:VERSION="$(cat backend/VERSION)-ci"
