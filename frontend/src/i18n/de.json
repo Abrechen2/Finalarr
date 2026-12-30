@@ -235,13 +235,15 @@
       "episode_delayed": "Verschoben",
       "sonarr_monitored": "In Sonarr überwacht",
       "library_findings": "Bibliothek: neue Funde",
-      "batch_complete": "Paket komplett"
+      "batch_complete": "Paket komplett",
+      "collection_complete": "Sammlung komplett"
     },
     "announced": "{{title}}: Staffel {{s}} angekündigt",
     "announcedDetail": "Start {{date}}, {{expected}} Folgen",
     "available": "{{title}} S{{s}} {{episodes}} verfügbar ({{have}}/{{expected}})",
     "finale": "Finale: {{title}} S{{s}}E{{e}} verfügbar ({{have}}/{{expected}})",
     "complete": "{{title}} Staffel {{s}} komplett ({{have}}/{{expected}})",
+    "collectionComplete": "{{title}}: Sammlung komplett ({{have}}/{{expected}})",
     "batchComplete": "{{title}} Staffel {{s}}: alle {{have}} Folgen da",
     "partComplete": "{{title}} Staffel {{s}} Teil {{part}} komplett",
     "fingerprint": "Fingerprint: {{value}}",
@@ -404,6 +406,14 @@
     "syncFailed": "Abgleich mit Sonarr fehlgeschlagen: {{error}}",
     "webhookWaiting": "Noch kein Webhook angekommen. In Sonarr den Webhook speichern und auf „Test“ klicken.",
     "webhookOk": "Webhook von Sonarr angekommen ({{time}})."
+  },
+  "radarr": {
+    "title": "Radarr-Instanzen",
+    "hint": "Nur lesend. Finalarr meldet, wenn eine Radarr-Sammlung komplett ist: alle überwachten Filme erschienen und vorhanden.",
+    "url": "Radarr-Adresse",
+    "urlHint": "z. B. http://192.168.1.10:7878",
+    "testOk": "Verbunden mit Radarr {{version}}.",
+    "collections": "{{count}} Sammlungen, {{complete}} komplett"
   },
   "instance": {
     "title": "Sonarr-Instanzen",

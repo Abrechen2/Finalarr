@@ -165,6 +165,8 @@ def validate_base_url(url: str) -> str:
 
 
 class SonarrClient:
+    app_name = "Sonarr"
+
     def __init__(
         self, base_url: str, api_key: str, session: requests.Session | None = None
     ) -> None:
@@ -218,7 +220,7 @@ class SonarrClient:
         # from Finalarr's own origin.
         magic = RASTER_MAGIC.get(kind)
         if magic is None or not any(response.content.startswith(m) for m in magic):
-            raise SonarrResponseError(f"Unexpected response from Sonarr for {path}")
+            raise SonarrResponseError(f"Unexpected response from {self.app_name} for {path}")
         return response.content, kind
 
     def monitor_season(self, series_id: int, season_number: int) -> None:
@@ -227,7 +229,7 @@ class SonarrClient:
         path = f"/api/v3/series/{series_id}"
         body = self._request("GET", path).json()
         if not isinstance(body, dict) or not isinstance(body.get("seasons"), list):
-            raise SonarrResponseError(f"Unexpected response from Sonarr for {path}")
+            raise SonarrResponseError(f"Unexpected response from {self.app_name} for {path}")
         body["monitored"] = True
         for season in body["seasons"]:
             if season.get("seasonNumber") == season_number:
@@ -249,7 +251,9 @@ class SonarrClient:
         try:
             return TypeAdapter(shape).validate_json(response.content)
         except ValidationError:
-            raise SonarrResponseError(f"Unexpected response from Sonarr for {path}") from None
+            raise SonarrResponseError(
+                f"Unexpected response from {self.app_name} for {path}"
+            ) from None
 
     def _request(
         self,
@@ -271,13 +275,15 @@ class SonarrClient:
                 allow_redirects=False,
             )
         except requests.Timeout:
-            raise SonarrUnreachable(f"Sonarr did not answer within {timeout} s") from None
+            raise SonarrUnreachable(f"{self.app_name} did not answer within {timeout} s") from None
         except requests.RequestException:
-            raise SonarrUnreachable("Sonarr cannot be reached") from None
+            raise SonarrUnreachable(f"{self.app_name} cannot be reached") from None
         if response.status_code in (401, 403):
-            raise SonarrAuthError("Sonarr rejected the API key")
+            raise SonarrAuthError(f"{self.app_name} rejected the API key")
         if response.is_redirect:
-            raise SonarrResponseError("Sonarr answered with a redirect; check the URL")
+            raise SonarrResponseError(f"{self.app_name} answered with a redirect; check the URL")
         if response.status_code not in ok:
-            raise SonarrResponseError(f"Sonarr answered HTTP {response.status_code} for {path}")
+            raise SonarrResponseError(
+                f"{self.app_name} answered HTTP {response.status_code} for {path}"
+            )
         return response

@@ -35,6 +35,7 @@ EventName = Literal[
     "sonarr_monitored",
     "library_findings",
     "batch_complete",
+    "collection_complete",
 ]
 
 # Null sends at once, "hourly" or a daily "HH:MM" collects.

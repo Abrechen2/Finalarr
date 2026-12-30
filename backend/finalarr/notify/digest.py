@@ -15,7 +15,7 @@ DIGEST_PATTERN = r"^(hourly|([01]\d|2[0-3]):[0-5]\d)$"
 
 # Most important first; every event type belongs to exactly one section.
 SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("complete", ("season_complete", "part_complete", "batch_complete")),
+    ("complete", ("season_complete", "part_complete", "batch_complete", "collection_complete")),
     ("finale", ("finale_available",)),
     ("available", ("episodes_available",)),
     ("delayed", ("episode_delayed",)),

@@ -120,3 +120,12 @@ test('library_findings names the series', () => {
     'Bibliothek: neue Funde bei Slime und 3 weiteren',
   )
 })
+
+test('batch and collection events', () => {
+  expect(formatEvent(t, 'batch_complete', { ...payload, have: 6 })).toBe(
+    'Slime Staffel 3: alle 6 Folgen da',
+  )
+  expect(formatEvent(t, 'collection_complete', { title: 'Saga', have: 3, expected: 3 })).toBe(
+    'Saga: Sammlung komplett (3/3)',
+  )
+})

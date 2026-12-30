@@ -8,6 +8,7 @@ import { PageTitle } from '../components/EmptyState'
 import { CalendarSettings } from './CalendarSettings'
 import { ChannelsSettings } from './ChannelsSettings'
 import { InstancesSettings } from './InstancesSettings'
+import { RadarrSettings } from './RadarrSettings'
 import { MediaServersSettings } from './MediaServersSettings'
 import { SystemSettings } from './SystemSettings'
 import { RulesSettings } from './RulesSettings'
@@ -92,8 +93,17 @@ function Choice<T extends string>(props: {
   )
 }
 
+function ArrSettings() {
+  return (
+    <>
+      <InstancesSettings />
+      <RadarrSettings />
+    </>
+  )
+}
+
 const PANELS = {
-  sonarr: InstancesSettings,
+  sonarr: ArrSettings,
   media: MediaServersSettings,
   channels: ChannelsSettings,
   rules: RulesSettings,

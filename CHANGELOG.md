@@ -12,6 +12,10 @@ All notable changes to Finalarr are documented here. Format: [Keep a Changelog](
   disputed) but whose listed episodes are all on disk and aired is reported once after a
   week without new files. Seasons that did not grow since Finalarr started watching them stay
   silent. Migration 0022.
+- Radarr collections: connect a Radarr (read-only, Settings → Sonarr) and Finalarr reports a
+  `collection_complete` event when every monitored movie of a TMDB collection is released and
+  on disk. Collections that are already complete when first seen stay silent; a new movie added
+  later makes the collection news again. Migration 0023.
 
 ## [1.2.1] – 2026-12-27
 

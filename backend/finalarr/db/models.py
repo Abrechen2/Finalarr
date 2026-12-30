@@ -34,6 +34,7 @@ EVENT_TYPES = (
     "sonarr_monitored",
     "library_findings",
     "batch_complete",
+    "collection_complete",
 )
 SERIES_TYPES = ("standard", "anime", "daily")
 CHANNEL_KINDS = ("telegram", "discord", "pushover", "webhook", "apprise")
@@ -88,6 +89,42 @@ class SonarrInstance(Base):
     series: Mapped[list[Series]] = relationship(
         back_populates="instance", cascade="all, delete-orphan"
     )
+
+
+class RadarrInstance(Base):
+    """A Radarr, read only: its movies tell which collections are complete."""
+
+    __tablename__ = "radarr_instances"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True)
+    url: Mapped[str] = mapped_column(String(500))
+    api_key_enc: Mapped[str] = mapped_column(Text)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    last_sync_at: Mapped[datetime | None] = mapped_column(UtcDateTime())
+    last_error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
+
+    collections: Mapped[list[MovieCollection]] = relationship(
+        back_populates="instance", cascade="all, delete-orphan"
+    )
+
+
+class MovieCollection(Base):
+    __tablename__ = "movie_collections"
+    __table_args__ = (UniqueConstraint("instance_id", "tmdb_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    instance_id: Mapped[int] = mapped_column(ForeignKey("radarr_instances.id", ondelete="CASCADE"))
+    tmdb_id: Mapped[int] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(String(500))
+    movie_count: Mapped[int] = mapped_column(Integer, default=0)
+    have_count: Mapped[int] = mapped_column(Integer, default=0)
+    complete: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Serialised core.collections.CollectionMemory.
+    memory_json: Mapped[str | None] = mapped_column(Text)
+
+    instance: Mapped[RadarrInstance] = relationship(back_populates="collections")
 
 
 class Series(Base):

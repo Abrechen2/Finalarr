@@ -23,6 +23,7 @@ from finalarr.api import (
     instances,
     library,
     media_servers,
+    radarr,
     rules,
     series,
     sources,
@@ -41,6 +42,7 @@ from finalarr.ratelimit import RateLimiter
 from finalarr.scheduler import SchedulerService
 from finalarr.services.anilist_cache import CachedAnilist
 from finalarr.services.announcements import AnnouncementWatcher, SeasonSource
+from finalarr.services.collections import CollectionWatcher
 from finalarr.services.delivery import DeliveryWorker, create_deliveries
 from finalarr.services.enricher import AnimeEnricher
 from finalarr.services.fribb import refresh_if_stale
@@ -72,6 +74,7 @@ DELIVER_EVERY_SECONDS = 10
 MEDIA_EVERY_SECONDS = 30 * 60
 # How often to look whether the nightly (or a requested) library check is due.
 LIBRARY_EVERY_SECONDS = 15 * 60
+COLLECTIONS_EVERY_SECONDS = 30 * 60
 
 
 def extras_sources(settings: Settings, cache: JsonCache, anilist: CachedAnilist) -> ExtrasSources:
@@ -182,6 +185,9 @@ def create_app(settings: Settings | None = None, static_dir: Path | None = None)
         watcher.run()
         mal_watcher.run()
 
+    collection_watcher = CollectionWatcher(
+        database, box, on_events=lambda s, events: create_deliveries(s, events)
+    )
     scheduler = SchedulerService(
         database,
         reconciler,
@@ -192,6 +198,7 @@ def create_app(settings: Settings | None = None, static_dir: Path | None = None)
             ("news", news.run, NEWS_EVERY_SECONDS),
             ("media", watch_sync.run, MEDIA_EVERY_SECONDS),
             ("library", library_checker.run, LIBRARY_EVERY_SECONDS),
+            ("collections", collection_watcher.run, COLLECTIONS_EVERY_SECONDS),
             ("deliver", delivery.run, DELIVER_EVERY_SECONDS),
         ],
     )
@@ -208,10 +215,12 @@ def create_app(settings: Settings | None = None, static_dir: Path | None = None)
 
     app.extensions["finalarr.nudge_anilist"] = nudge_sources
     app.extensions["finalarr.nudge_media"] = lambda: scheduler.run_soon("media")
+    app.extensions["finalarr.nudge_collections"] = lambda: scheduler.run_soon("collections")
     app.extensions["finalarr.library"] = library_checker
     app.extensions["finalarr.nudge_library"] = lambda: scheduler.run_soon("library")
     app.extensions["finalarr.watcher"] = watcher
     app.register_blueprint(instances.bp)
+    app.register_blueprint(radarr.bp)
     app.register_blueprint(webhook.bp)
     app.register_blueprint(series.bp)
     app.register_blueprint(events.bp)

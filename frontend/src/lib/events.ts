@@ -17,6 +17,7 @@ export const EVENT_TYPES = [
   'sonarr_monitored',
   'library_findings',
   'batch_complete',
+  'collection_complete',
 ] as const
 export type EventType = (typeof EVENT_TYPES)[number]
 
@@ -109,6 +110,12 @@ export function formatEvent(
       return t('event.finale', { ...base, e: pad(payload.finale_number ?? 0) })
     case 'season_complete':
       return t('event.complete', { ...base, s: payload.season })
+    case 'collection_complete':
+      return t('event.collectionComplete', {
+        ...base,
+        have: payload.have,
+        expected: payload.expected,
+      })
     case 'batch_complete':
       return t('event.batchComplete', { ...base, s: payload.season, have: payload.have })
     case 'sequel_announced': {
