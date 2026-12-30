@@ -299,6 +299,8 @@
     "sonarrMonitorNewSeasonsHint": "Finalarr schreibt dann in Sonarr: Listet Sonarr bei einer gefolgten Serie eine neue Staffel, die es nicht überwacht, schaltet Finalarr Serie und diese Staffel auf überwacht – alte Staffeln bleiben, wie sie sind – und sucht sofort, wenn schon Folgen ausgestrahlt sind. Du bekommst dazu eine Meldung.",
     "specialsEnabled": "Specials (Staffel 0) überhaupt anzeigen",
     "specialsEnabledHint": "Aus: Specials verschwinden aus Listen, Kalender und Meldungen. Nichts wird gelöscht; einschalten bringt sie zurück.",
+    "requireEmbyAvailability": "Auf Emby warten",
+    "requireEmbyAvailabilityHint": "Neue Folgen zählen für Meldungen und den Staffelabschluss erst, wenn mindestens eine ausgewählte Person sie in Emby sehen kann. Ohne aktive Emby-Verbindung und passende TVDB-ID bleiben die Meldungen aus.",
     "trustSonarrCount": "Der Folgenzahl von Sonarr glauben",
     "trustSonarrCountHint": "AniList, TVmaze, TMDB und Trakt lösen dann keinen Zählstreit mehr aus, „komplett“ wartet nicht auf ihre größere Zahl. Bei geteilten Anime-Staffeln kann die Staffel dadurch früher als komplett gelten. Eine Zahl, die du selbst festlegst, geht immer vor."
   },

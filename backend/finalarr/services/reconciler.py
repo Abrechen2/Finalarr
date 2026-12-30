@@ -22,10 +22,11 @@ from finalarr.core.codec import dump_memory, load_memory
 from finalarr.core.evaluator import evaluate
 from finalarr.core.fingerprint import fingerprint
 from finalarr.core.model import Episode as CoreEpisode
-from finalarr.core.model import Evaluation, Part, Policy, SeasonInput, SeasonMemory
+from finalarr.core.model import Evaluation, Part, SeasonInput, SeasonMemory
 from finalarr.crypto import SecretBox, SecretDecryptError
 from finalarr.db import models as m
 from finalarr.db.session import Database
+from finalarr.services.emby_availability import pending_imports
 from finalarr.services.reconcile_queue import FULL_SYNC
 from finalarr.services.settings_store import load_settings, policy_from
 from finalarr.sources.sonarr import SonarrClient, SonarrEpisode, SonarrError, SonarrSeries
@@ -61,6 +62,7 @@ class Reconciler:
         on_events: EventHook | None = None,
     ) -> None:
         self._db = db
+        self._box = box
         self._client_factory = client_factory or default_client_factory(box)
         self._clock = clock
         self._on_events = on_events
@@ -266,6 +268,11 @@ class Reconciler:
             policy = policy_from(values)
             specials = bool(values["specials_enabled"])
             trust_sonarr = bool(values["trust_sonarr_count"])
+            initialized = series_initialized(series)
+            pending = set[int]()
+            if initialized and values["require_emby_availability"]:
+                # Finish the network reads before the first SQLite write.
+                pending = pending_imports(s, self._box, series, episodes, specials)
             by_season: dict[int, list[SonarrEpisode]] = {}
             for episode in episodes:
                 by_season.setdefault(episode.season_number, []).append(episode)
@@ -273,7 +280,6 @@ class Reconciler:
             for number in by_season.keys() - seasons.keys():
                 seasons[number] = m.Season(number=number)
                 series.seasons.append(seasons[number])
-            initialized = series_initialized(series)
             created: list[m.Event] = []
             for number, season in seasons.items():
                 delays = _sync_episodes(season, by_season.get(number, []), now)
@@ -281,28 +287,14 @@ class Reconciler:
                 if initialized:
                     recorded = (record_delay(s, series, season, *delay) for delay in delays)
                     created += [event for event in recorded if event is not None]
-                created += self._evaluate(
-                    s, series, season, policy, now, initialized, specials, trust_sonarr
-                )
+                memory = season_memory(season, initialized)
+                snapshot = season_input(series, season, specials, trust_sonarr, pending)
+                result = evaluate(snapshot, memory, now, policy)
+                _store_result(season, result, now)
+                created += record_events(s, series, season, result)
             if created and self._on_events:
                 self._on_events(s, created)
             s.commit()
-
-    def _evaluate(
-        self,
-        s: Session,
-        series: m.Series,
-        season: m.Season,
-        policy: Policy,
-        now: datetime,
-        initialized: bool,
-        specials: bool = True,
-        trust_sonarr: bool = False,
-    ) -> list[m.Event]:
-        memory = season_memory(season, initialized)
-        result = evaluate(season_input(series, season, specials, trust_sonarr), memory, now, policy)
-        _store_result(season, result, now)
-        return record_events(s, series, season, result)
 
 
 def series_initialized(series: m.Series) -> bool:
@@ -322,7 +314,11 @@ def season_memory(season: m.Season, initialized: bool) -> SeasonMemory:
 
 
 def season_input(
-    series: m.Series, season: m.Season, specials: bool = True, trust_sonarr: bool = False
+    series: m.Series,
+    season: m.Season,
+    specials: bool = True,
+    trust_sonarr: bool = False,
+    pending: set[int] | frozenset[int] = frozenset(),
 ) -> SeasonInput:
     return SeasonInput(
         instance_id=series.instance_id,
@@ -339,6 +335,7 @@ def season_input(
             )
             for e in season.episodes
         ),
+        pending_ids=frozenset(pending),
         expected_override=season.expected_override,
         # Trusting Sonarr: the other sources' counts are left out, so nothing disputes it.
         anilist_count=None if trust_sonarr else season.anilist_count,

@@ -82,3 +82,17 @@ test('settings keeps the selected section on deep links and marks it as current'
   expect(await screen.findByLabelText('English')).toBeInTheDocument()
   expect(screen.getByRole('combobox', { name: 'Einstellungen' })).toHaveValue('appearance')
 })
+
+test('Emby availability is opt-in and saved independently', async () => {
+  const calls = mockFetch({
+    'GET /api/v1/settings': { body: { ...RULES, require_emby_availability: false } },
+    'PATCH /api/v1/settings': { body: { ...RULES, require_emby_availability: true } },
+  })
+  renderWithProviders(<SettingsPage />, { route: '/settings?tab=rules' })
+  const toggle = await screen.findByLabelText(/Auf Emby warten/)
+  expect(toggle).not.toBeChecked()
+  fireEvent.click(toggle)
+  expect(await screen.findByText('Gespeichert.')).toBeInTheDocument()
+  expect(JSON.parse(String(calls.at(-1)?.init?.body))).toEqual({ require_emby_availability: true })
+  expect(toggle).toBeChecked()
+})

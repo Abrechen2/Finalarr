@@ -81,7 +81,7 @@ def _snapshot(
 ) -> _Snapshot:
     counted = tuple(e for e in season.episodes if e.monitored or not season.respect_monitoring)
     expected, disputed = _expected_count(season, len(counted))
-    with_file = frozenset(e.sonarr_id for e in counted if e.has_file)
+    with_file = frozenset(e.sonarr_id for e in counted if e.has_file) - season.pending_ids
     unchanged = memory.last_expected == expected
     stable_runs = memory.stable_runs + 1 if unchanged else 1
     stable = not memory.initialized or stable_runs >= policy.stable_runs
@@ -170,7 +170,10 @@ def _announce_is_due(memory: SeasonMemory, snap: _Snapshot, season: SeasonInput)
         not snap.counted and bool(season.anilist_count) and _anilist_news(season, snap.today)
     )
     return (
-        not memory.season_announced and memory.state == "unknown" and known and not snap.with_file
+        not memory.season_announced
+        and memory.state == "unknown"
+        and known
+        and not any(e.has_file for e in snap.counted)
     )
 
 

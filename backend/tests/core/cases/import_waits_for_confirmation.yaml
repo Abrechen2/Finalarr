@@ -1,0 +1,9 @@
+# A backfilled season must not look like a new announcement while Emby indexes the finale.
+season: {number: 2}
+episodes: {count: 0, first_air: 2026-01-01, finale: {2: season}}
+runs:
+  - {now: 2026-02-01, expect: {state: unknown, events: []}}
+  - {now: 2026-02-02, count: 2, files: 2, pending: 2, expect: {state: aired, events: []}}
+  - {now: 2026-02-03, count: 2, files: 2, expect: {state: aired, events: [{type: finale_available, finale: 2}]}}
+  - {now: 2026-02-04, count: 2, files: "1-2", pending: 1, expect: {state: aired, events: []}}
+  - {now: 2026-02-05, count: 2, files: "1-2", expect: {state: complete, events: [{type: season_complete, have: 2}]}}

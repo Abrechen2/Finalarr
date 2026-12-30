@@ -5,6 +5,7 @@ import { apiFetch, errorKey } from '../lib/api'
 
 export interface GlobalRules {
   trust_sonarr_count: boolean
+  require_emby_availability: boolean
   specials_enabled: boolean
   follow_new_series: boolean
   sonarr_monitor_new_seasons: boolean
@@ -28,6 +29,7 @@ const TOGGLES = [
   ['sonarr_monitor_new_seasons', 'sonarrMonitorNewSeasons', true],
   ['renotify_on_growth', 'renotifyOnGrowth', true],
   ['renotify_after_file_loss', 'renotifyAfterFileLoss', true],
+  ['require_emby_availability', 'requireEmbyAvailability', true],
   ['trust_sonarr_count', 'trustSonarrCount', true],
   ['specials_enabled', 'specialsEnabled', true],
   ['include_specials_default', 'includeSpecialsDefault', false],

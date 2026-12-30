@@ -67,6 +67,7 @@ def build_input(case: dict[str, Any], run: dict[str, Any]) -> SeasonInput:
         series_id=42,
         season_number=season["number"],
         episodes=episodes,
+        pending_ids=frozenset(episode_id(n) for n in parse_numbers(run.get("pending"))),
         expected_override=season.get("expected_override"),
         anilist_count=run.get("anilist_count", season.get("anilist_count")),
         external_count=run.get("external_count", season.get("external_count")),

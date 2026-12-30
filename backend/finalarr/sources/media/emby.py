@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from datetime import date, datetime
 from typing import Any
 
@@ -21,6 +22,7 @@ from finalarr.sources.media.base import (
 from finalarr.version import get_version
 
 SERIES_BATCH = 50
+MAX_EPISODES_PER_FILE = 2000
 # Same order as services.watch_state: season 3 episode 12 → 300012.
 EPISODE_ORDER = 100_000
 
@@ -110,6 +112,37 @@ class EmbyClient:
             if isinstance(e.get("ParentIndexNumber"), int) and isinstance(e.get("IndexNumber"), int)
         ]
 
+    def available_episodes(self, user_id: str, series_tvdb: int) -> set[tuple[int, int]]:
+        """Indexed episodes, including files spanning several episode numbers."""
+        path, extra = self._items_route(user_id)
+        available: set[tuple[int, int]] = set()
+        for series_id in self._series_ids(path, extra, series_tvdb):
+            available.update(self._available_in_library(path, extra, series_id))
+        return available
+
+    def _available_in_library(
+        self, path: str, extra: dict[str, str], series_id: str
+    ) -> Iterator[tuple[int, int]]:
+        params = {**extra, "ParentId": series_id, "IncludeItemTypes": "Episode", "Fields": "Path"}
+        for row in self._pages(path, params):
+            location = row.get("LocationType")
+            if (
+                str(row.get("SeriesId", series_id)) != series_id
+                or location not in (None, "FileSystem")
+                or (location is None and not row.get("Path"))
+                or row.get("IsMissing")
+                or row.get("IsPlaceHolder")
+            ):
+                continue
+            season, first = row.get("ParentIndexNumber"), row.get("IndexNumber")
+            if type(season) is not int or type(first) is not int:
+                continue
+            last = row.get("IndexNumberEnd")
+            if type(last) is not int or not first <= last < first + MAX_EPISODES_PER_FILE:
+                last = first
+            for number in range(first, last + 1):
+                yield season, number
+
     def set_played(
         self, user_id: str, series_tvdb: int, marks: list[tuple[int, int, bool]]
     ) -> list[tuple[int, int]]:
@@ -197,16 +230,24 @@ class EmbyClient:
         return f"/Users/{user_id}/PlayedItems/{item_id}", {}
 
     def _find_series(self, path: str, extra: dict[str, str], tvdb: int) -> str | None:
+        return next(self._series_ids(path, extra, tvdb), None)
+
+    def _series_ids(self, path: str, extra: dict[str, str], tvdb: int) -> Iterator[str]:
         for row in self._pages(
             path, {**extra, "IncludeItemTypes": "Series", "Fields": "ProviderIds"}
         ):
-            providers = {k.lower(): v for k, v in (row.get("ProviderIds") or {}).items()}
+            raw = row.get("ProviderIds", {})
+            if not isinstance(raw, dict):
+                raise MediaError(f"Unexpected response from {self.name}")
+            providers = {k.lower(): v for k, v in raw.items()}
             if tvdb_id(providers.get("tvdb")) == tvdb:
-                return str(row["Id"])
-        return None
+                if not row.get("Id"):
+                    raise MediaError(f"Unexpected response from {self.name}")
+                yield str(row["Id"])
 
     def _pages(self, path: str, params: dict[str, Any]) -> list[dict[str, Any]]:
         rows: list[dict[str, Any]] = []
+        pages = HistoryPages(self._page)
         while True:
             page = self._get(
                 path,
@@ -219,10 +260,10 @@ class EmbyClient:
                 },
             )
             items = page.get("Items") if isinstance(page, dict) else None
-            if not isinstance(items, list):
+            if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
                 raise MediaError(f"Unexpected response from {self.name}")
             rows += items
-            if not items or len(rows) >= int(page.get("TotalRecordCount") or 0):
+            if pages.complete(items, page.get("TotalRecordCount")):
                 return rows
 
     def _series_tvdb(

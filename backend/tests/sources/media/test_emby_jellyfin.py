@@ -245,3 +245,62 @@ def test_server_repeating_a_full_page_without_a_total_fails_safely():
     responses.get(f"{URL}/Items", json={"Items": [episode(1, series=None)]})
     with pytest.raises(MediaError, match="incomplete_watch_history"):
         JellyfinClient(URL, "k", page_size=1).watched("u1")
+
+
+@responses.activate
+def test_availability_matches_tvdb_and_ignores_virtual_or_missing_episodes():
+    path = f"{URL}/Users/u1/Items"
+    responses.get(path, json={"Items": [{"Id": "s1", "ProviderIds": {"Tvdb": "25"}}]})
+    responses.get(
+        path,
+        json={
+            "Items": [
+                {**episode(1), "LocationType": "Virtual"},
+                {**episode(2), "IsMissing": True},
+                {**episode(3), "LocationType": "FileSystem", "IndexNumberEnd": 4},
+                {**episode(5), "IsPlaceHolder": True},
+                {**episode(6), "ParentIndexNumber": None},
+            ]
+        },
+    )
+    client = EmbyClient(URL, "key")
+    assert client.available_episodes("u1", 25) == {(1, 3), (1, 4)}
+    assert "ParentId=s1" in responses.calls[1].request.url
+    responses.get(path, json={"Items": [{"Id": "other", "ProviderIds": {"Tvdb": "26"}}]})
+    assert client.available_episodes("u1", 25) == set()
+
+
+@responses.activate
+def test_availability_requires_file_evidence_and_respects_the_series():
+    url = f"{URL}/Users/u1/Items"
+    responses.get(url, json={"Items": [{"Id": "s1", "ProviderIds": {"Tvdb": "25"}}]})
+    rows = [
+        episode(1),
+        {**episode(2), "Path": "/media/episode.mkv"},
+        {**episode(3), "LocationType": "FileSystem", "IsMissing": True},
+        {**episode(4), "LocationType": "FileSystem", "IsPlaceHolder": True},
+        {**episode(5, series="other"), "LocationType": "FileSystem"},
+        {**episode(6), "LocationType": "FileSystem", "IndexNumber": None},
+        {**episode(7), "LocationType": "Virtual", "Path": "/media/virtual"},
+    ]
+    responses.get(url, json={"Items": rows})
+    assert EmbyClient(URL, "key").available_episodes("u1", 25) == {(1, 2)}
+    assert "Fields=Path" in responses.calls[1].request.url
+
+
+@pytest.mark.parametrize("bad_row", [None, {"ProviderIds": []}, {"ProviderIds": {"Tvdb": "25"}}])
+@responses.activate
+def test_malformed_emby_series_cannot_confirm_an_import(bad_row):
+    responses.get(f"{URL}/Users/u1/Items", json={"Items": [bad_row]})
+    with pytest.raises(MediaError):
+        EmbyClient(URL, "key").available_episodes("u1", 25)
+
+
+@responses.activate
+def test_availability_in_another_library_with_the_same_tvdb_id():
+    url = f"{URL}/Users/u1/Items"
+    series = [{"Id": key, "ProviderIds": {"Tvdb": "25"}} for key in ("s1", "s2")]
+    responses.get(url, json={"Items": series})
+    responses.get(url, json={"Items": []})
+    responses.get(url, json={"Items": [{**episode(3, series="s2"), "LocationType": "FileSystem"}]})
+    assert EmbyClient(URL, "key").available_episodes("u1", 25) == {(1, 3)}

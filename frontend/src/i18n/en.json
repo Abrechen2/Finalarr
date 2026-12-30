@@ -299,6 +299,8 @@
     "sonarrMonitorNewSeasonsHint": "Finalarr then writes to Sonarr: when Sonarr lists a new season of a followed series that it does not monitor, Finalarr monitors the series and that season – older seasons stay as they are – and searches right away if episodes already aired. You get a message about it.",
     "specialsEnabled": "Show specials (season 0) at all",
     "specialsEnabledHint": "Off: specials disappear from lists, the calendar and messages. Nothing is deleted; switching it on brings them back.",
+    "requireEmbyAvailability": "Wait for Emby",
+    "requireEmbyAvailabilityHint": "New episodes count toward alerts and season completion once at least one selected user can see them in Emby. Alerts wait until there is an active Emby connection and a matching TVDB ID.",
     "trustSonarrCount": "Believe Sonarr's episode count",
     "trustSonarrCountHint": "AniList, TVmaze, TMDB and Trakt then no longer dispute the count, and “complete” does not wait for their larger number. For split anime seasons a season can count as complete earlier. A number you set yourself always wins."
   },

@@ -48,6 +48,11 @@ to Emby or Jellyfin.
 ![Viewing activity by week with filters for series in progress](assets/screenshots/progress.png)
 
 - Connect several Sonarr instances and pick series by tag.
+- Turn on **Settings → Rules → Wait for Emby** to delay alerts for new imports until a
+  selected user on an enabled Emby server can see the episode. Finalarr matches the
+  series by TVDB ID and checks season and episode numbers. If Emby is unreachable
+  or no match exists, the next sync checks again. Sonarr still supplies the file list.
+  This is off by default and does not change the silent first sync.
 - Files you already had when you started following a show stay quiet.
 - Open a series to see the remaining viewing time, a timeline of air dates, imports and
   watched days, and related shows from your library.

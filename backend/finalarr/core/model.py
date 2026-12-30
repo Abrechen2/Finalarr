@@ -59,6 +59,7 @@ class SeasonInput:
     # AniList start date, used for announcements before Sonarr lists episodes.
     anilist_start: date | None = None
     parts: tuple[Part, ...] = ()
+    pending_ids: frozenset[int] = frozenset()  # Files waiting for media server confirmation.
 
 
 @dataclass(frozen=True)

@@ -18,6 +18,7 @@ DEFAULTS: dict[str, Any] = {
     "include_specials_default": False,
     # Believe Sonarr's episode count: AniList/TVmaze/TMDB/Trakt counts no longer dispute it.
     "trust_sonarr_count": False,
+    "require_emby_availability": False,
     # Specials (season 0) anywhere in Finalarr: lists, calendar, messages. Off hides them all.
     "specials_enabled": True,
     "respect_monitoring_default": True,

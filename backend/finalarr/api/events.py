@@ -114,11 +114,20 @@ def evaluate_season(season_id: int) -> ResponseReturnValue:
                 nudge()
             return {"queued": True}, 202
         values = load_settings(s)
+        memory = season_memory(season, series_initialized(series))
+        pending = set[int]()
+        if memory.initialized and values["require_emby_availability"]:
+            # Dry runs never contact Emby. Only a sync can confirm a new file.
+            pending = {e.sonarr_episode_id for e in season.episodes} - memory.announced_ids
         result = evaluate(
             season_input(
-                series, season, bool(values["specials_enabled"]), bool(values["trust_sonarr_count"])
+                series,
+                season,
+                bool(values["specials_enabled"]),
+                bool(values["trust_sonarr_count"]),
+                pending,
             ),
-            season_memory(season, series_initialized(series)),
+            memory,
             utcnow(),
             policy_from(values),
         )
