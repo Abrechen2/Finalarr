@@ -8,6 +8,9 @@ No I/O and no clock: everything comes in as arguments. Rules:
   ``season_complete`` > ``finale_available`` > ``part_complete`` >
   ``episodes_available``. The lower
   milestones are still recorded, so they never fire later for the same files.
+- ``batch_complete`` is the fallback for a season that never becomes "complete" (the
+  count is disputed or unsettled): every listed episode aired and on disk, no new file
+  for ``BATCH_QUIET``. It only follows growth seen after the baseline.
 - ``season_complete`` needs an expected count that did not change for
   ``policy.stable_runs`` evaluations and no open dispute with AniList.
 """
@@ -34,6 +37,9 @@ from finalarr.core.model import (
 
 SPECIALS_SEASON = 0
 ANILIST_NEWS_WINDOW = timedelta(days=30)
+# A season whose episodes are all on disk but not "complete" is reported as a delivered
+# batch once no file has arrived for this long.
+BATCH_QUIET = timedelta(days=7)
 
 
 @dataclass(frozen=True)
@@ -69,9 +75,19 @@ def evaluate(
         if _announce_is_due(memory, snap, season):
             events = (_announcement(season, snap), *events)
 
+    last_growth = now if memory.initialized and new_ids else memory.last_growth
+    batch_have = memory.batch_have
+    if not silent and not events and _batch_is_due(memory, snap, last_growth, now):
+        events = (
+            _event("batch_complete", season, str(len(snap.with_file)), _payload(snap, frozenset())),
+        )
+        batch_have = len(snap.with_file)
+
     next_memory = replace(
         _remember(memory, snap, season, new_finales, policy),
         parts_done=memory.parts_done | new_parts,
+        last_growth=last_growth,
+        batch_have=batch_have,
     )
     return Evaluation(next_memory, events, snap.expected, snap.disputed)
 
@@ -148,6 +164,21 @@ def _finale_ids(season: SeasonInput, snap: _Snapshot) -> frozenset[int]:
     ):
         return frozenset({last.sonarr_id})
     return frozenset()
+
+
+def _batch_is_due(
+    memory: SeasonMemory, snap: _Snapshot, last_growth: datetime | None, now: datetime
+) -> bool:
+    have = len(snap.with_file)
+    return (
+        last_growth is not None
+        and now - last_growth >= BATCH_QUIET
+        and snap.state != "complete"
+        and len(snap.counted) >= 2
+        and have == len(snap.counted)
+        and all(e.air_date is not None and e.air_date <= now for e in snap.counted)
+        and have != memory.batch_have
+    )
 
 
 def _complete_is_due(memory: SeasonMemory, snap: _Snapshot, policy: Policy) -> bool:

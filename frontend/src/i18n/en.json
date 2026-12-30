@@ -234,13 +234,15 @@
       "news_mention": "News",
       "episode_delayed": "Postponed",
       "sonarr_monitored": "Monitored in Sonarr",
-      "library_findings": "Library: new findings"
+      "library_findings": "Library: new findings",
+      "batch_complete": "Batch complete"
     },
     "announced": "{{title}}: season {{s}} announced",
     "announcedDetail": "starts {{date}}, {{expected}} episodes",
     "available": "{{title}} S{{s}} {{episodes}} available ({{have}}/{{expected}})",
     "finale": "Finale: {{title}} S{{s}}E{{e}} available ({{have}}/{{expected}})",
     "complete": "{{title}} season {{s}} complete ({{have}}/{{expected}})",
+    "batchComplete": "{{title}} season {{s}}: all {{have}} episodes in",
     "partComplete": "{{title}} season {{s}} part {{part}} complete",
     "fingerprint": "Fingerprint: {{value}}",
     "partCompleteAsSeason": "{{part}} complete",

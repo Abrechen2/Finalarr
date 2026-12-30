@@ -1,0 +1,7 @@
+# A settled count completes the season normally; no batch event follows.
+season: {number: 1}
+episodes: {count: 3, first_air: 2026-01-05, interval_days: 7}
+runs:
+  - {now: 2026-02-01, files: "1", expect: {state: aired, events: []}}
+  - {now: 2026-02-02, files: "1-3", expect: {state: complete, events: [{type: season_complete, have: 3, expected: 3}]}}
+  - {now: 2026-02-20, files: "1-3", expect: {state: complete, events: []}}

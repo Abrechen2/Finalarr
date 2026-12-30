@@ -8,6 +8,10 @@ All notable changes to Finalarr are documented here. Format: [Keep a Changelog](
 
 - **Wait for Emby** in Settings → Rules. Optionally wait for Emby to index new episodes
   before reporting them or marking the season complete.
+- `batch_complete` event: a season that never settles on "complete" (the episode count is
+  disputed) but whose listed episodes are all on disk and aired is reported once after a
+  week without new files. Seasons that did not grow since Finalarr started watching them stay
+  silent. Migration 0022.
 
 ## [1.2.1] – 2026-12-27
 

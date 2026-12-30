@@ -234,13 +234,15 @@
       "news_mention": "News",
       "episode_delayed": "Verschoben",
       "sonarr_monitored": "In Sonarr überwacht",
-      "library_findings": "Bibliothek: neue Funde"
+      "library_findings": "Bibliothek: neue Funde",
+      "batch_complete": "Paket komplett"
     },
     "announced": "{{title}}: Staffel {{s}} angekündigt",
     "announcedDetail": "Start {{date}}, {{expected}} Folgen",
     "available": "{{title}} S{{s}} {{episodes}} verfügbar ({{have}}/{{expected}})",
     "finale": "Finale: {{title}} S{{s}}E{{e}} verfügbar ({{have}}/{{expected}})",
     "complete": "{{title}} Staffel {{s}} komplett ({{have}}/{{expected}})",
+    "batchComplete": "{{title}} Staffel {{s}}: alle {{have}} Folgen da",
     "partComplete": "{{title}} Staffel {{s}} Teil {{part}} komplett",
     "fingerprint": "Fingerprint: {{value}}",
     "partCompleteAsSeason": "{{part}} komplett",

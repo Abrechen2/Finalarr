@@ -33,6 +33,7 @@ EVENT_TYPES = (
     "episode_delayed",
     "sonarr_monitored",
     "library_findings",
+    "batch_complete",
 )
 SERIES_TYPES = ("standard", "anime", "daily")
 CHANNEL_KINDS = ("telegram", "discord", "pushover", "webhook", "apprise")

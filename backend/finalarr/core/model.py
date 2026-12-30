@@ -18,6 +18,7 @@ EventType = Literal[
     "episode_delayed",
     "sonarr_monitored",
     "library_findings",
+    "batch_complete",
 ]
 
 # Sonarr `finaleType` values that mark the end of a season; `midseason` does not.
@@ -86,6 +87,10 @@ class SeasonMemory:
     file_losses: int = 0
     # AniList ids of split-cour parts already reported complete.
     parts_done: frozenset[int] = frozenset()
+    # When files last arrived after the baseline, and the file count already reported as
+    # a delivered batch. None: no growth seen yet, so an old library never reports one.
+    last_growth: datetime | None = None
+    batch_have: int | None = None
 
     @classmethod
     def initial(cls) -> SeasonMemory:

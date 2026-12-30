@@ -66,7 +66,13 @@ def timeline(s: Session, series: m.Series, specials: bool) -> list[dict[str, Any
         .where(
             m.Event.series_id == series.id,
             m.Event.type.in_(
-                ("episodes_available", "finale_available", "season_complete", "part_complete")
+                (
+                    "episodes_available",
+                    "finale_available",
+                    "season_complete",
+                    "part_complete",
+                    "batch_complete",
+                )
             ),
         )
         .order_by(m.Event.created_at)
